@@ -49,10 +49,11 @@
 
         <div class="carousel-slide active">
           <img src="./img/cartaz_manha.webp" alt="Nova aula de Kickboxing às 07:00, segundas e quintas, a partir de janeiro" fetchpriority="high" loading="eager"
-            class="slide-imagem-contida">
+            class="slide-imagem-contida" data-a-partir="2027-01-01" data-src-depois="./img/cartaz_manha_sem_selo.webp"
+            data-alt-depois="Aula de Kickboxing às 07:00, segundas e quintas">
           <div class="welcome-caption">
             <h2></h2>
-            <p>Nova aula de Kickboxing às 07:00, segundas e quintas, a partir de janeiro.</p>
+            <p data-a-partir="2027-01-01" data-texto-depois="Já começou! Kickboxing às 07:00, segundas e quintas.">Nova aula de Kickboxing às 07:00, segundas e quintas, a partir de janeiro.</p>
           </div>
         </div>
 
@@ -136,6 +137,8 @@
 
     </div>
   </div>
+  <!-- Troca o cartaz/frase por data (ex.: tira o selo "Começa em janeiro"). Sem defer. -->
+  <script src="./JS/conteudo-datado.js"></script>
 
   <!-- Menu: desenhado pelo JS/menu.js (fonte única para todas as páginas) -->
   <header class="site-header" data-instalar></header>

@@ -340,6 +340,26 @@ try {
     r.ok("Dashboard: se a BD recusa o pagamento, aparece ERRO (antes dizia 'Sucesso')", t.includes("permission denied") && !t.includes("Faturado"), t);
     await contexto.close();
   }
+
+  // =====================================================================
+  // HOME: CONTEÚDO DATADO (cartaz "Começa em janeiro" perde o selo sozinho)
+  // =====================================================================
+  for (const [data, comSelo] of [["2026-12-15T10:00:00", true], ["2027-01-01T00:30:00", false]]) {
+    const { contexto } = await novoContexto(browser, { dispositivo: TELEMOVEL });
+    const p = await contexto.newPage();
+    await p.clock.setFixedTime(new Date(data));
+    await p.goto(`${servidor.url}/index.html`, { waitUntil: "load" });
+    const { src, texto } = await p.evaluate(() => {
+      const img = document.querySelector('img[data-a-partir]');
+      return { src: img.getAttribute("src"), texto: document.querySelector('p[data-a-partir]').textContent };
+    });
+    if (comSelo) {
+      r.ok("Home: antes de janeiro o cartaz tem o selo e a frase 'a partir de janeiro'", src.endsWith("cartaz_manha.webp") && texto.includes("a partir de janeiro"), `${src} | ${texto}`);
+    } else {
+      r.ok("Home: a 1 de janeiro o cartaz perde o selo e a frase diz 'Já começou'", src.endsWith("cartaz_manha_sem_selo.webp") && texto.startsWith("Já começou"), `${src} | ${texto}`);
+    }
+    await contexto.close();
+  }
 } finally {
   await browser.close();
   servidor.fechar();
