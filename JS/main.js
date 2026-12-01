@@ -12,7 +12,7 @@ import {
 import { inicializarTabs, inicializarFechoModais } from "./ui.js";
 import { executarLogout, obterNomeTreinador } from "./auth.js";
 import { mostrarAviso } from "./toast.js";
-import { PUBLIC_VAPID_KEY, WEBHOOK_MAKE_URL, EMAIL_ADMIN } from "./config.js";
+import { PUBLIC_VAPID_KEY, WEBHOOK_MAKE_URL } from "./config.js";
 import {
   carregarGuerreiros,
   renderizarTabelaSocios,
@@ -162,7 +162,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   carregarGuerreiros();
   carregarMensalidades();
   carregarAulasParticulares();
-  verificarEstadoRadarAdmin();
 
   // =======================================================================
   // 🥊 1. RADAR EM TEMPO REAL (POP-UP DA APLICAÇÃO)
@@ -1419,109 +1418,6 @@ document
     socioIdParaEliminar = null;
     socioNomeParaApagar = "";
   });
-// =======================================================================
-// 🥊 1. VERIFICAÇÃO DO ESTADO DO RADAR (ADAPTADO PARA DESKTOP E MOBILE)
-// =======================================================================
-async function verificarEstadoRadarAdmin() {
-  const btnAlertasAdmin = document.getElementById("btnAtivarAlertasAdmin");
-  if (!btnAlertasAdmin) return;
-
-  const icone = btnAlertasAdmin.querySelector("i");
-  const texto = btnAlertasAdmin.querySelector("span");
-
-  try {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    if (!session) return;
-    const emailTreinador = session.user.email;
-
-    const { data } = await supabase
-      .from("admin_push_subscriptions")
-      .select("id")
-      .eq("treinador_email", emailTreinador)
-      .maybeSingle();
-
-    if (data) {
-      btnAlertasAdmin.classList.add("radar-ativo");
-      btnAlertasAdmin.disabled = true;
-      if (texto) texto.innerText = "Radar Ativo";
-      if (icone) icone.className = "bx bx-bell";
-    } else {
-      btnAlertasAdmin.classList.remove("radar-ativo");
-      btnAlertasAdmin.disabled = false;
-      if (texto) texto.innerText = "Alertas";
-      if (icone) icone.className = "bx bx-bell";
-    }
-  } catch (err) {
-    console.warn("Aviso na verificação do radar:", err);
-  }
-}
-// =======================================================================
-// 🥊 2. EVENTO DE CLIQUE DO BOTÃO DE ALERTAS (BLINDADO PARA MOBILE)
-// =======================================================================
-const btnAlertasAdmin = document.getElementById("btnAtivarAlertasAdmin");
-
-if (btnAlertasAdmin) {
-  btnAlertasAdmin.addEventListener("click", async (e) => {
-    e.preventDefault();
-
-    const btnIcon = btnAlertasAdmin.innerHTML;
-    btnAlertasAdmin.innerHTML =
-      "<i class='bx bx-loader-alt bx-spin'></i> <span>Aguarde...</span>";
-    btnAlertasAdmin.disabled = true;
-
-    try {
-      if (!("Notification" in window)) {
-        throw new Error("O teu telemóvel não suporta notificações web.");
-      }
-
-      if (!("serviceWorker" in navigator)) {
-        throw new Error("Service Worker indisponível neste dispositivo.");
-      }
-
-      const permissao = await Notification.requestPermission();
-
-      if (permissao === "granted") {
-        const registo = await navigator.serviceWorker.ready;
-        const sub = await registo.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlB64ToUint8Array(PUBLIC_VAPID_KEY),
-        });
-
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-        await guardarSubscricaoAdmin(session ? session.user.email : EMAIL_ADMIN, sub);
-
-        mostrarAviso(
-          "Radar Ativo",
-          "Dispositivo sincronizado com sucesso!",
-          "sucesso",
-        );
-        verificarEstadoRadarAdmin();
-      } else {
-        mostrarAviso(
-          "Bloqueado",
-          "Permissão de notificações recusada pelo sistema.",
-          "erro",
-        );
-        btnAlertasAdmin.disabled = false;
-        btnAlertasAdmin.innerHTML = btnIcon;
-      }
-    } catch (err) {
-      console.error("Erro no clique do telemóvel:", err);
-      mostrarAviso(
-        "Erro Técnico",
-        err.message || "Falha ao ativar o radar.",
-        "erro",
-      );
-      btnAlertasAdmin.disabled = false;
-      btnAlertasAdmin.innerHTML = btnIcon;
-    }
-  });
-}
-
 // Uma subscrição por treinador: apaga a antiga e grava a nova (com erros verificados).
 async function guardarSubscricaoAdmin(emailTreinador, sub) {
   await db(

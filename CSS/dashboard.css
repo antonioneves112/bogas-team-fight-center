@@ -973,42 +973,12 @@ table tr:has(.btn-carregar-mais-mens) td::before {
     justify-content: flex-end !important;
   }
 
-  /* 🥊 FORÇA A ESCONDER SEMPRE O TEXTO DO BOTÃO DE ALERTAS NO MÓVEL */
-  .nav-actions #btnAtivarAlertasAdmin span {
+  /* Botões de ação do topo compactos (só ícone) */
+  .nav-actions .btn-tatico span {
     display: none !important;
   }
 
-  /* 🥊 MANTÉM O BOTÃO SEMPRE EM FORMATO DE CÁPSULA REDONDA COMPACTA */
-  .nav-actions #btnAtivarAlertasAdmin {
-    flex: unset !important;
-    width: 36px !important;
-    height: 36px !important;
-    border-radius: 50% !important;
-    padding: 0 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-  }
-
-  /* Quando o radar estiver ATIVO no telemóvel, pinta o ícone e a borda de vermelho, mantendo o formato redondo */
-  .nav-actions #btnAtivarAlertasAdmin.radar-ativo {
-    background: rgba(255, 77, 77, 0.15) !important;
-    border: 1px solid #ff4d4d !important;
-    color: #ff4d4d !important;
-  }
-
-  .nav-actions #btnAtivarAlertasAdmin.radar-ativo i {
-    color: #ff4d4d !important;
-    font-size: 1.1rem !important;
-    margin: 0 !important;
-  }
-
-  /* O restante dos botões de ação do topo também compactos */
-  .nav-actions .btn-tatico:not(#btnAtivarAlertasAdmin) span {
-    display: none !important;
-  }
-
-  .nav-actions .btn-tatico:not(#btnAtivarAlertasAdmin) {
+  .nav-actions .btn-tatico {
     width: 36px !important;
     height: 36px !important;
     border-radius: 50% !important;
