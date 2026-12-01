@@ -155,6 +155,7 @@ npm test           # regras + SQL + browser
 - `visual.test.mjs <pasta-antiga>`: compara screenshots pixel a pixel com uma versão antiga (`git worktree add --detach <pasta> <commit>`). Prova que mexer no CSS não mudou o aspeto. Se falhar, as imagens `-antes`, `-depois` e `-diferencas` ficam em `tests/resultados/visual/`.
 - `fotografia.mjs <nome>`: regista erros, 404 e KB por página, para comparar antes e depois.
 - Se mudares uma função SQL, atualiza também a versão simulada em `tests/lib/mock-rpc.mjs`.
+- Estabilidade dos testes do browser: os ficheiros do CDN (supabase-js, fontes, ícones) ficam em `tests/.cache-cdn/` depois da primeira vez (não vai para o git). Depois de abrir o dashboard, usa `esperarDashboard(p)` de `lib/browser.mjs` e não um `espera(1500)` fixo.
 
 ## 6. O que ficou por fazer (próximos passos)
 

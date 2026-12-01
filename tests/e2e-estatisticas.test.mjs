@@ -1,7 +1,7 @@
 // Testes de ponta a ponta das ESTATÍSTICAS (gráficos + previsão) no Chrome, com o Supabase simulado.
 // Uso: node e2e-estatisticas.test.mjs
 import { iniciarServidor } from "./lib/servidor.mjs";
-import { abrirBrowser, novoContexto, TELEMOVEL, DESKTOP } from "./lib/browser.mjs";
+import { abrirBrowser, novoContexto, TELEMOVEL, DESKTOP, esperarDashboard } from "./lib/browser.mjs";
 import { MockSupabase, scriptSessaoTreinador } from "./lib/mock-supabase.mjs";
 import { rpcSimuladas } from "./lib/mock-rpc.mjs";
 import { tabelasBase } from "./lib/dados-teste.mjs";
@@ -46,7 +46,7 @@ async function abrir(dispositivo, tabelas = dados()) {
   const ctx = await novoContexto(browser, { dispositivo, mock, scriptInicial: scriptSessaoTreinador("bogas@teste.pt") });
   const p = await ctx.contexto.newPage();
   await p.goto(`${servidor.url}/dashboard.html`, { waitUntil: "load" });
-  await espera(1500);
+  await esperarDashboard(p);
   return { ...ctx, p, mock };
 }
 const texto = (p, id) => p.evaluate((i) => document.getElementById(i).textContent.trim(), id);

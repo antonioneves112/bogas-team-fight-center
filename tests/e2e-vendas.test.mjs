@@ -1,7 +1,7 @@
 // Testes de ponta a ponta da GESTÃO DE VENDAS E STOCK (Chrome, ecrã de telemóvel, Supabase simulado).
 // Uso: node e2e-vendas.test.mjs
 import { iniciarServidor } from "./lib/servidor.mjs";
-import { abrirBrowser, novoContexto, TELEMOVEL, DESKTOP } from "./lib/browser.mjs";
+import { abrirBrowser, novoContexto, TELEMOVEL, DESKTOP, esperarDashboard } from "./lib/browser.mjs";
 import { MockSupabase, scriptSessaoTreinador } from "./lib/mock-supabase.mjs";
 import { rpcSimuladas } from "./lib/mock-rpc.mjs";
 import { tabelasBase, SOCIO_TESTE, MES_ATUAL } from "./lib/dados-teste.mjs";
@@ -34,7 +34,7 @@ async function abrirDashboard(mock, dispositivo = TELEMOVEL) {
   const ctx = await novoContexto(browser, { dispositivo, mock, scriptInicial: scriptSessaoTreinador("bogas@teste.pt") });
   const p = await ctx.contexto.newPage();
   await p.goto(`${servidor.url}/dashboard.html`, { waitUntil: "load" });
-  await espera(1500);
+  await esperarDashboard(p);
   return { ...ctx, p };
 }
 

@@ -2,7 +2,7 @@
 // Verifica os fluxos que mudaram: portal do atleta, login, dashboard (aulas, pagamentos, despesas).
 // Uso: node e2e.test.mjs
 import { iniciarServidor } from "./lib/servidor.mjs";
-import { abrirBrowser, novoContexto, TELEMOVEL } from "./lib/browser.mjs";
+import { abrirBrowser, novoContexto, TELEMOVEL, esperarDashboard } from "./lib/browser.mjs";
 import { MockSupabase, scriptSessaoTreinador } from "./lib/mock-supabase.mjs";
 import { rpcSimuladas } from "./lib/mock-rpc.mjs";
 import { tabelasBase, SOCIO_TESTE, PROXIMO_SABADO } from "./lib/dados-teste.mjs";
@@ -185,7 +185,7 @@ try {
     const ctx = await novoContexto(browser, { mock, scriptInicial: scriptSessaoTreinador("bogas@teste.pt") });
     const p = await ctx.contexto.newPage();
     await p.goto(`${servidor.url}/dashboard.html`, { waitUntil: "load" });
-    await espera(1500);
+    await esperarDashboard(p);
     return { ...ctx, p };
   }
 

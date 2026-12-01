@@ -1,7 +1,7 @@
 // Testes de ponta a ponta do CONGELAMENTO de sócios (dashboard + portal), Supabase simulado.
 // Uso: node e2e-congelar.test.mjs
 import { iniciarServidor } from "./lib/servidor.mjs";
-import { abrirBrowser, novoContexto, TELEMOVEL } from "./lib/browser.mjs";
+import { abrirBrowser, novoContexto, TELEMOVEL, esperarDashboard } from "./lib/browser.mjs";
 import { MockSupabase, scriptSessaoTreinador } from "./lib/mock-supabase.mjs";
 import { rpcSimuladas } from "./lib/mock-rpc.mjs";
 import { tabelasBase, SOCIO_TESTE, MES_ATUAL } from "./lib/dados-teste.mjs";
@@ -33,7 +33,7 @@ try {
     const { contexto, registo } = await novoContexto(browser, { dispositivo: TELEMOVEL, mock, scriptInicial: scriptSessaoTreinador("bogas@teste.pt") });
     const p = await contexto.newPage();
     await p.goto(`${servidor.url}/dashboard.html`, { waitUntil: "load" });
-    await espera(1500);
+    await esperarDashboard(p);
     const linha = () =>
       p.evaluate(() => [...document.querySelectorAll("#tabelaSocios tr")].map((tr) => tr.innerText.replace(/\s+/g, " ")).find((l) => l.toUpperCase().includes("LOPES")) || "");
     const cartao = () => p.evaluate(() => Number(document.getElementById("pagamentosPendentes").textContent.trim()));
@@ -98,7 +98,7 @@ try {
       const ctx = await novoContexto(browser, { mock, scriptInicial: scriptSessaoTreinador("bogas@teste.pt") });
       const pg = await ctx.contexto.newPage();
       await pg.goto(`${servidor.url}/dashboard.html`, { waitUntil: "load" });
-      await espera(1500);
+      await esperarDashboard(pg);
       return { ...ctx, p: pg };
     })();
     await clicar(p, '.btn-congelar[data-id="20"]');
@@ -118,7 +118,8 @@ try {
     const { contexto, registo } = await novoContexto(browser, { mock, scriptInicial: `localStorage.setItem("bogas_portal_token", "${token}")` });
     const p = await contexto.newPage();
     await p.goto(`${servidor.url}/portal.html`, { waitUntil: "load" });
-    await espera(1500);
+    await p.waitForSelector("#portal-section:not(.hidden)", { timeout: 20000 }).catch(() => {});
+    await espera(300);
     r.ok("Portal: atleta congelado vê CONGELADO em vez de N PAGA", (await p.textContent("#statusMensalidade")).trim() === "CONGELADO");
     r.ok("Portal: diz até quando e o motivo", (await p.textContent("#mesReferencia")).includes("Congelado até") && (await p.textContent("#mesReferencia")).includes("Lesão"));
     r.ok("Portal: não abre o aviso de cobrança da mensalidade", await p.evaluate(() => document.getElementById("modalCobranca")?.classList.contains("hidden") !== false));
