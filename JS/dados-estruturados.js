@@ -19,8 +19,12 @@
   };
 
   // Por dia: abre na primeira aula e fecha no fim da última ("HH:MM" compara bem como texto).
+  // Aulas que ainda não começaram (campo `inicio`) não contam.
+  const jaComecou = window.aulaJaComecou || (() => true);
   const HORARIO = (window.HORARIO_AULAS || []).flatMap(({ day, classes }) => {
-    const horas = classes.map((c) => c.time.split("-").map((h) => h.trim()));
+    const horas = classes
+      .filter((c) => jaComecou(c))
+      .map((c) => c.time.split("-").map((h) => h.trim()));
     if (!DIAS[day] || !horas.length) return [];
     return [{
       dias: [DIAS[day]],

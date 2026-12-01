@@ -157,6 +157,8 @@ document.addEventListener("DOMContentLoaded", () => {
       mod.appendChild(t);
     }
 
+    const aindaNaoComecou = window.aulaJaComecou && !window.aulaJaComecou(c);
+
     const time = document.createElement("div");
     time.className = "horario";
     time.textContent = c.time;
@@ -166,6 +168,14 @@ document.addEventListener("DOMContentLoaded", () => {
     coach.textContent = c.coach || "";
 
     btn.append(mod, time, coach);
+
+    if (aindaNaoComecou) {
+      const mes = new Date(`${c.inicio}T00:00:00`).toLocaleDateString("pt-PT", { month: "long" });
+      const inicio = document.createElement("span");
+      inicio.className = "aula-inicio";
+      inicio.textContent = `A partir de ${mes}`;
+      btn.appendChild(inicio);
+    }
 
     btn.addEventListener("click", () => {
       const already = btn.classList.contains("is-selected");
@@ -262,8 +272,12 @@ document.addEventListener("DOMContentLoaded", () => {
     ctaBtn.addEventListener("click", () => {
       if (!state.selected) return;
       const { coach, day, modality, time, turma } = state.selected;
+      const inicio = window.aulaJaComecou && !window.aulaJaComecou(state.selected)
+        ? new Date(`${state.selected.inicio}T00:00:00`).toLocaleDateString("pt-PT", { month: "long", year: "numeric" })
+        : "";
       const phone = WA_BY_COACH[coach] || WA_FALLBACK;
-      const text = `Olá! Gostaria de marcar uma aula experimental:\nDia: ${day}\nModalidade: ${modality} ${turma || ""}\nHorário: ${time}`;
+      const text = `Olá! Gostaria de marcar uma aula experimental:\nDia: ${day}\nModalidade: ${modality} ${turma || ""}\nHorário: ${time}${inicio ? `
+Início: ${inicio}` : ""}`;
       window.location.href = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
     });
   }

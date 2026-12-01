@@ -794,7 +794,8 @@ export function initVendasEvents() {
   $("formPagarVenda").addEventListener("submit", submeterPagar);
   $("btnConfirmarAnularVenda").addEventListener("click", confirmarAnular);
 
-  // Fechar modais (botão X, cancelar e clique fora)
+  // Fechar modais: só pelo X ou Cancelar. Clicar fora NÃO fecha, para não perder
+  // o que já foi preenchido por um toque acidental.
   const fechos = {
     btnFecharNovaVenda: "modalNovaVenda",
     btnFecharProduto: "modalProduto",
@@ -804,8 +805,5 @@ export function initVendasEvents() {
   };
   Object.entries(fechos).forEach(([botao, modal]) => {
     $(botao)?.addEventListener("click", () => mostrar($(modal), false));
-    $(modal)?.addEventListener("click", (ev) => {
-      if (ev.target === $(modal)) mostrar($(modal), false);
-    });
   });
 }

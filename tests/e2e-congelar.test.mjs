@@ -54,6 +54,14 @@ try {
     }, fim);
     r.ok("Mostra quando volta a pagar (2 meses · volta no mês seguinte)", (await p.textContent("#congelarRegresso")).includes("2 meses congelados"));
     await p.selectOption("#congelarMotivo", "Lesão");
+
+    // Toque acidental fora da janela: não fecha nem perde o que foi preenchido
+    await p.mouse.click(5, 5);
+    await espera(300);
+    r.ok("Clicar fora não fecha o formulário nem apaga o preenchido", await p.evaluate(() =>
+      !document.getElementById("modalCongelar").classList.contains("hidden") &&
+      document.getElementById("congelarMotivo").value === "Lesão"));
+
     await p.evaluate(() => document.getElementById("formCongelar").requestSubmit());
     await espera(1000);
     const gravado = mock.tabelas.socio_congelamentos[0];

@@ -437,7 +437,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const loginSection = document.getElementById("login-section");
   const portalSection = document.getElementById("portal-section");
 
+  // Clicar fora fecha só os avisos. Janelas com formulário fecham só pelo X,
+  // para um toque acidental não apagar o que já foi preenchido.
   document.querySelectorAll(".modal-overlay").forEach((modal) => {
+    if (modal.querySelector("form, input, textarea, select")) return;
     modal.addEventListener("click", (e) => {
       if (e.target === modal) modal.classList.add("hidden");
     });

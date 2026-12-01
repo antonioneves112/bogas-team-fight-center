@@ -172,9 +172,7 @@ async function acaoNaLista(ev) {
 export function initCongelamentosEvents() {
   if (!$("modalCongelar")) return;
   $("btnFecharCongelar").addEventListener("click", () => mostrar($("modalCongelar"), false));
-  $("modalCongelar").addEventListener("click", (ev) => {
-    if (ev.target === $("modalCongelar")) mostrar($("modalCongelar"), false);
-  });
+  // Clicar fora não fecha (só o X), para não perder o que já foi preenchido.
   $("congelarInicio").addEventListener("input", () => {
     if ($("congelarFim").value < $("congelarInicio").value) $("congelarFim").value = $("congelarInicio").value;
     atualizarRegresso();

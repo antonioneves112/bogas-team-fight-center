@@ -59,9 +59,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (closeBtn) closeBtn.addEventListener("click", closeModal);
 
-  modal.addEventListener("click", (e) => {
-    if (e.target === modal) closeModal();
-  });
+  // Clicar fora não fecha (só o X), para não perder a turma escolhida.
 
   // Lógica de Seleção das Turmas
   options.forEach((button) => {

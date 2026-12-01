@@ -310,6 +310,21 @@
   margin: 0;
 }
 
+/* Aula nova que ainda não começou (campo `inicio` em JS/horario-dados.js) */
+.aula-inicio {
+  align-self: center;
+  font-family: "Montserrat", sans-serif;
+  font-size: 0.65rem;
+  font-weight: 700;
+  background: var(--accent);
+  color: #111;
+  padding: 3px 10px;
+  border-radius: 99px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-top: 4px;
+}
+
 .horario {
   color: var(--accent);
   font-family: "Orbitron", sans-serif;
