@@ -27,6 +27,7 @@ import {
 import { initVendasEvents } from "./vendas.js";
 import { initEstatisticasEvents } from "./estatisticas.js";
 import { initCongelamentosEvents } from "./congelamentos.js";
+import { melhorarSelects } from "./seletor.js";
 import {
   exportarGuerreirosPDF,
   exportarMensalidadesPDF,
@@ -78,6 +79,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   initVendasEvents();
   initEstatisticasEvents();
   initCongelamentosEvents();
+  melhorarSelects(document);
 
   configurarAprovacaoAula();
   configurarPagamentoDiretoAula();

@@ -22,7 +22,8 @@ Lê esta skill toda antes de alterar código. Quando perguntarem "o que fizemos?
 4. **Todas as chamadas ao Supabase verificam erros**: usa `db(pedido)` de `JS/supabase.js`, que lança o erro. O supabase-js não lança sozinho, por isso sem isto aparece "Sucesso" quando a operação falhou.
 5. **Botões de gravar ficam bloqueados (`disabled`) enquanto o pedido decorre**, para evitar duplicados com dois toques no telemóvel.
 6. **Os eventos registam-se uma vez**, nunca dentro de funções que correm várias vezes. Para listas, usa delegação: um listener no contentor com `e.target.closest(...)`.
-7. **URLs, chaves e emails ficam só em `JS/config.js`.** O aviso visual (toast) é `mostrarAviso` de `JS/toast.js`.
+7. **Listas de escolha (`<select>`) do dashboard:** `JS/seletor.js` + `CSS/seletor.css` trocam a lista do sistema por um painel com o tema (no telemóvel sobe de baixo, no computador fica ao centro). O `<select>` original fica escondido por baixo e continua a ser a fonte do valor: usa-o normalmente (`select.value = ...`, `innerHTML`, `disabled`, `change`), porque o botão acompanha sozinho. Um `<select>` novo no `dashboard.html` é melhorado automaticamente no arranque (`melhorarSelects` em `main.js`); se for criado depois pelo JS, chama `melhorarSelects(contentor)`.
+8. **URLs, chaves e emails ficam só em `JS/config.js`.** O aviso visual (toast) é `mostrarAviso` de `JS/toast.js`.
 
 ## 2. O que estava mal (e foi confirmado na BD real)
 

@@ -1,0 +1,251 @@
+/* CSS/seletor.css - LISTAS DE ESCOLHA COM O TEMA DO SITE (JS/seletor.js)
+   Mobile-first: no telemóvel o painel sobe de baixo; a partir de 768px fica ao centro. */
+
+.seletor {
+  position: relative;
+  width: 100%;
+}
+
+/* O <select> original fica por baixo do botão, invisível, só para guardar o
+   valor e para o aviso "preenche este campo" do browser ter onde aparecer. */
+.seletor select.seletor-nativo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- Botão (aspeto igual aos outros campos) ---------- */
+.seletor .seletor-botao {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 12px 15px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  color: #fff;
+  font-family: "Montserrat", sans-serif;
+  font-size: 1rem;
+  font-weight: 400;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.seletor .seletor-botao:hover {
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.seletor .seletor-botao:focus-visible,
+.seletor.seletor-ativo .seletor-botao {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 10px rgba(37, 211, 102, 0.2);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.seletor .seletor-botao:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.seletor.seletor-invalido .seletor-botao {
+  border-color: #ff4d4d;
+}
+
+.seletor-texto {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.seletor-texto.seletor-texto-vazio {
+  color: var(--muted);
+}
+
+.seletor-seta {
+  flex-shrink: 0;
+  font-size: 1.3rem;
+  color: var(--accent);
+  transition: transform 0.2s ease;
+}
+
+.seletor.seletor-ativo .seletor-seta {
+  transform: rotate(180deg);
+}
+
+/* ---------- Painel com as opções ---------- */
+body.seletor-sem-scroll {
+  overflow: hidden;
+}
+
+.seletor-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 1200; /* por cima dos modais (1000) e da foto em grande (1100) */
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(3px);
+}
+
+.seletor-painel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 70vh;
+  background: #121212;
+  border: 1px solid var(--border-light);
+  border-bottom: none;
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.6);
+  padding-bottom: env(safe-area-inset-bottom);
+  animation: seletor-subir 0.2s ease-out;
+}
+
+.seletor-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 10px 10px 18px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.seletor-titulo {
+  font-family: "Montserrat", sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.seletor-cabecalho .seletor-fechar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  color: var(--muted);
+  font-size: 1.6rem;
+  cursor: pointer;
+}
+
+.seletor-cabecalho .seletor-fechar:hover,
+.seletor-cabecalho .seletor-fechar:focus-visible {
+  outline: none;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.seletor-opcoes {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+}
+
+.seletor-opcoes .seletor-opcao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 12px 14px;
+  background: transparent;
+  border: none;
+  border-radius: 10px;
+  color: #fff;
+  font-family: "Montserrat", sans-serif;
+  font-size: 1rem;
+  font-weight: 400;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  cursor: pointer;
+}
+
+.seletor-opcoes .seletor-opcao:hover,
+.seletor-opcoes .seletor-opcao:focus-visible {
+  outline: none;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.seletor-opcoes .seletor-opcao[aria-selected="true"] {
+  color: var(--accent);
+  font-weight: 600;
+  background: rgba(37, 211, 102, 0.1);
+}
+
+.seletor-opcoes .seletor-opcao.seletor-opcao-vazia {
+  color: var(--muted);
+}
+
+.seletor-opcoes .seletor-opcao:disabled {
+  color: var(--muted);
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.seletor-visto {
+  flex-shrink: 0;
+  font-size: 1.3rem;
+  visibility: hidden;
+}
+
+.seletor-opcao[aria-selected="true"] .seletor-visto {
+  visibility: visible;
+}
+
+@keyframes seletor-subir {
+  from {
+    transform: translateY(30px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seletor-painel {
+    animation: none;
+  }
+}
+
+/* ---------- Computador: painel ao centro ---------- */
+@media (min-width: 768px) {
+  .seletor-fundo {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .seletor-painel {
+    max-width: 420px;
+    max-height: 70vh;
+    border-bottom: 1px solid var(--border-light);
+    border-radius: 14px;
+  }
+}

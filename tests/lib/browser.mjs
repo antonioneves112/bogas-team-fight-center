@@ -25,7 +25,7 @@ export const DESKTOP = { viewport: { width: 1366, height: 800 } };
 // Ficheiros externos (supabase-js, fontes, ícones) vêm da internet só na primeira vez e
 // ficam em tests/.cache-cdn/. Antes, cada teste descarregava-os e, com a rede lenta, a
 // página não acabava de carregar e o teste falhava por timeout (falsos alarmes).
-const CDN = /^https:\/\/(cdn\.jsdelivr\.net|unpkg\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
+const CDN = /^https:\/\/(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|unpkg\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
 const PASTA_CACHE = fileURLToPath(new URL("../.cache-cdn/", import.meta.url));
 
 async function servirDaCache(route) {

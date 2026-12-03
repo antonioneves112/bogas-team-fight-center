@@ -87,6 +87,22 @@ try {
   const categoriasVenda = await p.evaluate(() => [...document.querySelectorAll("#vendaCategoria option")].map((o) => o.textContent));
   r.ok("Venda começa pela categoria, com nº de produtos", categoriasVenda.includes("Luvas (1)") && categoriasVenda.includes("Ligaduras (1)"), JSON.stringify(categoriasVenda));
   r.ok("Sem categoria escolhida, o produto está bloqueado", await p.evaluate(() => document.getElementById("vendaProduto").disabled));
+  // ---------- Listas de escolha com o tema do site (JS/seletor.js) ----------
+  r.ok("Lista com tema: o botão mostra a opção atual e o select original fica escondido por baixo", (await p.textContent("#vendaCategoriaBotao .seletor-texto")) === "Escolhe a categoria..." && (await p.evaluate(() => getComputedStyle(document.getElementById("vendaCategoria")).opacity)) === "0");
+  r.ok("Lista com tema: select bloqueado = botão bloqueado", await p.evaluate(() => document.getElementById("vendaProdutoBotao").disabled));
+  await clicar(p, "#vendaCategoriaBotao");
+  const painelLista = await p.evaluate(() => ({
+    aberto: !document.querySelector(".seletor-fundo").classList.contains("hidden"),
+    titulo: document.querySelector(".seletor-titulo").textContent,
+    opcoes: [...document.querySelectorAll(".seletor-opcao")].map((o) => o.textContent.trim()),
+  }));
+  r.ok("Lista com tema: tocar abre o painel do site com o título e as opções", painelLista.aberto && painelLista.titulo === "Categoria" && painelLista.opcoes.includes("Luvas (1)"), JSON.stringify(painelLista));
+  await p.keyboard.press("Escape");
+  r.ok("Lista com tema: Escape fecha sem mudar nada", (await p.evaluate(() => document.querySelector(".seletor-fundo").classList.contains("hidden"))) && (await p.evaluate(() => document.getElementById("vendaCategoria").value)) === "");
+  await clicar(p, "#vendaCategoriaBotao");
+  await p.evaluate(() => [...document.querySelectorAll(".seletor-opcao")].find((o) => o.textContent.trim() === "Luvas (1)").click());
+  r.ok("Lista com tema: escolher uma opção muda o select, lança 'change' e fecha", (await p.evaluate(() => document.getElementById("vendaCategoria").value)) === "Luvas" && !(await p.evaluate(() => document.getElementById("vendaProduto").disabled)) && (await p.evaluate(() => document.querySelector(".seletor-fundo").classList.contains("hidden"))));
+  r.ok("Lista com tema: o botão mostra a escolha e desbloqueia o produto", (await p.textContent("#vendaCategoriaBotao .seletor-texto")) === "Luvas (1)" && !(await p.evaluate(() => document.getElementById("vendaProdutoBotao").disabled)));
   await definir(p, "vendaCategoria", "Luvas");
   const opcaoEsgotada = await p.evaluate(() => [...document.querySelectorAll("#vendaProduto option")].map((o) => o.textContent));
   r.ok("Lista de produtos da venda mostra preço", opcaoEsgotada.some((t) => t.includes("Luvas Bogas — 45.00€")));
@@ -94,6 +110,10 @@ try {
   await definir(p, "vendaProduto", String(luvasId));
   const opcoesVariante = await p.evaluate(() => [...document.querySelectorAll("#vendaVariante option")].map((o) => `${o.textContent}|${o.disabled}`));
   r.ok("Variante sem stock (14oz) aparece como esgotada e bloqueada", opcoesVariante.includes("14oz — esgotado|true"), JSON.stringify(opcoesVariante));
+  r.ok("Lista com tema: valor mudado pelo código (1.º tamanho com stock) aparece no botão", (await p.textContent("#vendaVarianteBotao .seletor-texto")) === "10oz — 3 em stock", await p.textContent("#vendaVarianteBotao .seletor-texto"));
+  await clicar(p, "#vendaVarianteBotao");
+  r.ok("Lista com tema: tamanho esgotado aparece bloqueado no painel", await p.evaluate(() => [...document.querySelectorAll(".seletor-opcao")].find((o) => o.textContent.includes("14oz"))?.disabled === true));
+  await p.keyboard.press("Escape");
   await definir(p, "vendaVariante", String(v12));
   await definir(p, "vendaQuantidade", "3");
   await clicar(p, "#btnAdicionarArtigo");
