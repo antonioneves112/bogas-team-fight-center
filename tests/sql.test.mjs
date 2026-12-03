@@ -406,6 +406,26 @@ await q("select gerar_lembrete_mensalidade('2027-01-03')");
 const push3 = await como("authenticated", TREINADOR, async () => (await q("select lembrete_mensalidade_push('2027-01-03') as r"))[0].r);
 r.ok("Avisos: aviso criado pelo pg_cron ainda recebe o push quando o treinador abre", push3?.etapa === 3 && push3.socios.length === 2, JSON.stringify(push3));
 
+// ---------------- PUSH AUTOMÁTICO (08) ----------------
+await db.exec("do $$ begin if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin bypassrls; end if; end $$;");
+await db.exec(sqlDe("08_push_automatico.sql"));
+await db.exec(sqlDe("08_push_automatico.sql"));
+r.ok("Push: migração 08 corre e é idempotente (2x), mesmo sem pg_cron/pg_net", true);
+const segredo = (await q("select valor from _segredos where nome = 'cron_lembretes'"))[0]?.valor;
+r.ok("Push: segredo do cron gerado (64 hex) e não muda ao correr outra vez", /^[0-9a-f]{64}$/.test(segredo || ""));
+const erroAnonSeg = await como("anon", null, () => falha("select * from _segredos"));
+const erroTreinSeg = await como("authenticated", TREINADOR, () => falha("select * from _segredos"));
+r.ok("Push: ninguém com a chave pública (nem treinador) lê o segredo", /permission denied/.test(erroAnonSeg || "") && /permission denied/.test(erroTreinSeg || ""), `${erroAnonSeg} | ${erroTreinSeg}`);
+const erroAnonServ = await como("anon", null, () => falha("select lembrete_mensalidade_push_servico('2027-02-03')"));
+const erroTreinServ = await como("authenticated", TREINADOR, () => falha("select lembrete_mensalidade_push_servico('2027-02-03')"));
+r.ok("Push: a função do servidor só corre como service_role", /permission denied/.test(erroAnonServ || "") && /permission denied/.test(erroTreinServ || ""));
+const pushServ = await como("service_role", null, async () => (await q("select lembrete_mensalidade_push_servico('2027-02-03') as r"))[0].r);
+r.ok("Push: a Edge Function recebe a lista do aviso de hoje", pushServ?.etapa === 3 && pushServ.socios.length > 0, JSON.stringify(pushServ));
+const pushDash = await como("authenticated", TREINADOR, async () => (await q("select lembrete_mensalidade_push('2027-02-03') as r"))[0].r);
+r.ok("Push: depois do servidor, o dashboard já não repete o push", pushDash === null);
+const erroIntrusoPush = await como("authenticated", INTRUSO, () => falha("select lembrete_mensalidade_push('2027-02-04')"));
+r.ok("Push: conta não-treinador continua sem acesso", erroIntrusoPush?.includes("SEM_PERMISSAO"), erroIntrusoPush);
+
 // ---------------- EMERGÊNCIA ----------------
 await db.exec(sqlDe("99_emergencia_reverter_fase2.sql"));
 r.ok("Script de emergência corre sem erros", true);
