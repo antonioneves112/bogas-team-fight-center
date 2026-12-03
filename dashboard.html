@@ -1119,11 +1119,19 @@
 
                 <fieldset class="vendas-adicionar">
                     <legend>Adicionar artigo</legend>
-                    <div class="form-group">
-                        <label for="vendaProduto">Produto</label>
-                        <select id="vendaProduto">
-                            <option value="">Escolhe um produto...</option>
-                        </select>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="vendaCategoria">Categoria</label>
+                            <select id="vendaCategoria">
+                                <option value="">Escolhe a categoria...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="vendaProduto">Produto</label>
+                            <select id="vendaProduto" disabled>
+                                <option value="">Escolhe primeiro a categoria</option>
+                            </select>
+                        </div>
                     </div>
                     <div class="form-row">
                         <div class="form-group">

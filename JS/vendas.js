@@ -290,13 +290,7 @@ async function abrirNovaVenda() {
   alternarMetodo();
   renderizarCarrinho();
 
-  const ativos = produtos.filter((p) => p.ativo);
-  $("vendaProduto").innerHTML =
-    `<option value="">${ativos.length ? "Escolhe um produto..." : "Cria primeiro um produto"}</option>` +
-    ativos
-      .map((p) => `<option value="${e(p.id)}"${stockTotal(p) === 0 ? " disabled" : ""}>${e(p.nome)} — ${euros(p.preco_venda)}${stockTotal(p) === 0 ? " (esgotado)" : ""}</option>`)
-      .join("");
-  preencherVariantes();
+  preencherCategoriasVenda();
   mostrar($("modalNovaVenda"), true);
 
   try {
@@ -319,6 +313,39 @@ function alternarTipoCliente() {
 
 function alternarMetodo() {
   mostrar($("grupoVendaMetodo"), $("vendaEstado").value === "Paga");
+}
+
+// Venda em dois passos: categoria -> produtos dessa categoria (lista curta).
+const TODAS_CATEGORIAS = "__todas__";
+const nomeCategoria = (p) => p.categoria?.trim() || "Sem categoria";
+
+function preencherCategoriasVenda() {
+  const ativos = produtos.filter((p) => p.ativo);
+  const contagem = ativos.reduce((m, p) => m.set(nomeCategoria(p), (m.get(nomeCategoria(p)) || 0) + 1), new Map());
+  const categorias = [...contagem.keys()].sort((a, b) => a.localeCompare(b, "pt"));
+  const select = $("vendaCategoria");
+  select.innerHTML =
+    `<option value="">${ativos.length ? "Escolhe a categoria..." : "Cria primeiro um produto"}</option>` +
+    categorias.map((c) => `<option value="${e(c)}">${e(c)} (${contagem.get(c)})</option>`).join("") +
+    (categorias.length > 1 ? `<option value="${TODAS_CATEGORIAS}">Todas as categorias</option>` : "");
+  // Só há uma categoria: não faz sentido obrigar a escolhê-la.
+  if (categorias.length === 1) select.value = categorias[0];
+  preencherProdutosVenda();
+}
+
+function preencherProdutosVenda() {
+  const categoria = $("vendaCategoria").value;
+  const select = $("vendaProduto");
+  const lista = produtos
+    .filter((p) => p.ativo && (categoria === TODAS_CATEGORIAS || nomeCategoria(p) === categoria))
+    .sort((a, b) => a.nome.localeCompare(b.nome, "pt"));
+  select.disabled = !categoria;
+  select.innerHTML =
+    `<option value="">${categoria ? "Escolhe um produto..." : "Escolhe primeiro a categoria"}</option>` +
+    lista
+      .map((p) => `<option value="${e(p.id)}"${stockTotal(p) === 0 ? " disabled" : ""}>${e(p.nome)} — ${euros(p.preco_venda)}${stockTotal(p) === 0 ? " (esgotado)" : ""}</option>`)
+      .join("");
+  preencherVariantes();
 }
 
 function produtoPorId(id) {
@@ -765,6 +792,7 @@ export function initVendasEvents() {
   $("btnNovaVenda").addEventListener("click", abrirNovaVenda);
   document.querySelectorAll('input[name="tipoCliente"]').forEach((r) => r.addEventListener("change", alternarTipoCliente));
   $("vendaEstado").addEventListener("change", alternarMetodo);
+  $("vendaCategoria").addEventListener("change", preencherProdutosVenda);
   $("vendaProduto").addEventListener("change", preencherVariantes);
   $("btnAdicionarArtigo").addEventListener("click", adicionarAoCarrinho);
   $("vendaCarrinho").addEventListener("click", (ev) => {

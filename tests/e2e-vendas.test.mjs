@@ -84,8 +84,13 @@ try {
   await espera(600);
   const luvasId = mock.tabelas.produtos.find((x) => x.nome === "Luvas Bogas").id;
   const v12 = mock.tabelas.produto_variantes.find((v) => v.produto_id === luvasId && v.nome === "12oz").id;
+  const categoriasVenda = await p.evaluate(() => [...document.querySelectorAll("#vendaCategoria option")].map((o) => o.textContent));
+  r.ok("Venda começa pela categoria, com nº de produtos", categoriasVenda.includes("Luvas (1)") && categoriasVenda.includes("Ligaduras (1)"), JSON.stringify(categoriasVenda));
+  r.ok("Sem categoria escolhida, o produto está bloqueado", await p.evaluate(() => document.getElementById("vendaProduto").disabled));
+  await definir(p, "vendaCategoria", "Luvas");
   const opcaoEsgotada = await p.evaluate(() => [...document.querySelectorAll("#vendaProduto option")].map((o) => o.textContent));
   r.ok("Lista de produtos da venda mostra preço", opcaoEsgotada.some((t) => t.includes("Luvas Bogas — 45.00€")));
+  r.ok("Categoria 'Luvas' só mostra luvas (sem Ligaduras)", !opcaoEsgotada.some((t) => t.includes("Ligaduras")), JSON.stringify(opcaoEsgotada));
   await definir(p, "vendaProduto", String(luvasId));
   const opcoesVariante = await p.evaluate(() => [...document.querySelectorAll("#vendaVariante option")].map((o) => `${o.textContent}|${o.disabled}`));
   r.ok("Variante sem stock (14oz) aparece como esgotada e bloqueada", opcoesVariante.includes("14oz — esgotado|true"), JSON.stringify(opcoesVariante));
@@ -137,6 +142,7 @@ try {
   await espera(500);
   await clicar(p, 'input[name="tipoCliente"][value="externo"]');
   r.ok("Opção 'Não sócio' mostra o campo do nome", await visivel(p, "grupoClienteExterno"));
+  await definir(p, "vendaCategoria", "Ligaduras");
   await definir(p, "vendaProduto", "500");
   await clicar(p, "#btnAdicionarArtigo");
   await submeter(p, "formNovaVenda");
