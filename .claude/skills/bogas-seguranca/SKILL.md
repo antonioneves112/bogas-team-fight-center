@@ -71,7 +71,7 @@ Lê esta skill toda antes de alterar código. Quando perguntarem "o que fizemos?
 - **Porque é que o lucro das vendas antigas não muda:** o `venda_itens` guarda o `custo_unitario` e o `preco_unitario` da altura da venda. Mudar o preço do produto depois não altera o passado.
 - **Relatório PDF:** tem uma secção "VENDAS DE MATERIAL". O balanço passa a ser receitas + **lucro das vendas pagas** − despesas. As vendas anuladas não contam e as pendentes aparecem na tabela, mas não entram no lucro.
 - **Se a migração 03 ainda não tiver corrido:** a área de vendas mostra um aviso a dizer isso, e o resto do dashboard e o PDF continuam a funcionar (há teste para isso).
-- **Venda em passos (2026-12-03):** no "Adicionar artigo" há pesquisa (palavras soltas, sem acentos, procura no nome, categoria e tamanhos) e o seletor de categoria antes do produto, para a lista ser curta.
+- **Venda em passos (2026-12-03):** no "Adicionar artigo" escolhe-se a categoria antes do produto, para a lista ser curta. (A caixa "Pesquisar produto" foi retirada a pedido do dono em 2026-12-03.)
 - **Fotografia do produto (2026-12-03, migração `06_fotos_produtos.sql`):**
   - coluna `produtos.foto_path` (caminho no bucket, não o URL, para se poder apagar a foto antiga);
   - bucket `fotos_produtos` **PRIVADO** (pedido do dono: as fotos são só para os treinadores, **não** aparecem no `merchandising.html` nem no site público), máx. 2 MB e só imagens; ver, enviar, trocar e apagar só para treinadores (`is_treinador()` nas políticas de `storage.objects`);

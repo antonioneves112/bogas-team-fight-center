@@ -87,15 +87,6 @@ try {
   const categoriasVenda = await p.evaluate(() => [...document.querySelectorAll("#vendaCategoria option")].map((o) => o.textContent));
   r.ok("Venda começa pela categoria, com nº de produtos", categoriasVenda.includes("Luvas (1)") && categoriasVenda.includes("Ligaduras (1)"), JSON.stringify(categoriasVenda));
   r.ok("Sem categoria escolhida, o produto está bloqueado", await p.evaluate(() => document.getElementById("vendaProduto").disabled));
-  await definir(p, "vendaPesquisaProduto", "luv bog");
-  const pesquisa = await p.evaluate(() => [...document.querySelectorAll("#vendaProduto option")].filter((o) => o.value).map((o) => o.textContent));
-  r.ok("Pesquisa sem categoria procura em todas e encolhe a lista (só Luvas Bogas)", pesquisa.length === 1 && pesquisa[0].includes("Luvas Bogas"), JSON.stringify(pesquisa));
-  r.ok("Pesquisa com 1 só resultado escolhe-o logo e mostra os tamanhos", (await p.evaluate(() => document.getElementById("vendaProduto").value)) === String(luvasId) && (await p.evaluate(() => document.querySelectorAll("#vendaVariante option").length)) === 4);
-  await definir(p, "vendaPesquisaProduto", "xpto");
-  r.ok("Pesquisa sem resultados avisa e bloqueia o produto", await p.evaluate(() => document.getElementById("vendaProduto").disabled && document.querySelector("#vendaProduto option").textContent === "Nenhum produto encontrado"));
-  await definir(p, "vendaPesquisaProduto", "ligaduras");
-  r.ok("Pesquisa ignora maiúsculas (ligaduras encontra Ligaduras)", (await p.evaluate(() => document.getElementById("vendaProduto").value)) === "500");
-  await definir(p, "vendaPesquisaProduto", "");
   await definir(p, "vendaCategoria", "Luvas");
   const opcaoEsgotada = await p.evaluate(() => [...document.querySelectorAll("#vendaProduto option")].map((o) => o.textContent));
   r.ok("Lista de produtos da venda mostra preço", opcaoEsgotada.some((t) => t.includes("Luvas Bogas — 45.00€")));
