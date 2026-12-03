@@ -333,19 +333,45 @@ function preencherCategoriasVenda() {
   preencherProdutosVenda();
 }
 
+// Sem acentos e em minúsculas, para "protecoes" encontrar "Proteções".
+const normalizar = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+// Cada palavra escrita tem de aparecer no nome, categoria ou tamanhos (por qualquer ordem).
+function correspondePesquisa(produto, palavras) {
+  if (!palavras.length) return true;
+  const texto = normalizar(
+    [produto.nome, produto.categoria, ...(produto.produto_variantes || []).map((v) => v.nome)].join(" "),
+  );
+  return palavras.every((w) => texto.includes(w));
+}
+
 function preencherProdutosVenda() {
   const categoria = $("vendaCategoria").value;
+  const palavras = normalizar($("vendaPesquisaProduto").value).split(/\s+/).filter(Boolean);
+  // Com pesquisa escrita e sem categoria, procura em todas.
+  const todas = categoria === TODAS_CATEGORIAS || (!categoria && palavras.length > 0);
   const select = $("vendaProduto");
+  const anterior = select.value;
   const lista = produtos
-    .filter((p) => p.ativo && (categoria === TODAS_CATEGORIAS || nomeCategoria(p) === categoria))
+    .filter((p) => p.ativo && (todas || nomeCategoria(p) === categoria) && correspondePesquisa(p, palavras))
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt"));
-  select.disabled = !categoria;
+
+  const ativo = Boolean(categoria) || palavras.length > 0;
+  let vazio = "Escolhe primeiro a categoria";
+  if (ativo) vazio = lista.length ? `Escolhe um produto (${lista.length})...` : "Nenhum produto encontrado";
+  select.disabled = !ativo || lista.length === 0;
   select.innerHTML =
-    `<option value="">${categoria ? "Escolhe um produto..." : "Escolhe primeiro a categoria"}</option>` +
+    `<option value="">${vazio}</option>` +
     lista
       .map((p) => `<option value="${e(p.id)}"${stockTotal(p) === 0 ? " disabled" : ""}>${e(p.nome)} — ${euros(p.preco_venda)}${stockTotal(p) === 0 ? " (esgotado)" : ""}</option>`)
       .join("");
-  preencherVariantes();
+
+  // Mantém o produto escolhido se ainda estiver na lista; se a pesquisa deixar
+  // só um produto disponível, escolhe-o logo.
+  const disponiveis = lista.filter((p) => stockTotal(p) > 0);
+  if (lista.some((p) => String(p.id) === anterior)) select.value = anterior;
+  else if (palavras.length && disponiveis.length === 1) select.value = String(disponiveis[0].id);
+  if (select.value !== anterior || !select.value) preencherVariantes();
 }
 
 function produtoPorId(id) {
@@ -404,7 +430,8 @@ function adicionarAoCarrinho() {
 
   renderizarCarrinho();
   $("vendaProduto").value = "";
-  preencherVariantes();
+  $("vendaPesquisaProduto").value = "";
+  preencherProdutosVenda();
 }
 
 function renderizarCarrinho() {
@@ -793,6 +820,7 @@ export function initVendasEvents() {
   document.querySelectorAll('input[name="tipoCliente"]').forEach((r) => r.addEventListener("change", alternarTipoCliente));
   $("vendaEstado").addEventListener("change", alternarMetodo);
   $("vendaCategoria").addEventListener("change", preencherProdutosVenda);
+  $("vendaPesquisaProduto").addEventListener("input", preencherProdutosVenda);
   $("vendaProduto").addEventListener("change", preencherVariantes);
   $("btnAdicionarArtigo").addEventListener("click", adicionarAoCarrinho);
   $("vendaCarrinho").addEventListener("click", (ev) => {
