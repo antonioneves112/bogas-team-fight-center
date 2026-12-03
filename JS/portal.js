@@ -58,6 +58,13 @@ async function rpcPortal(nome, params = {}) {
 // =========================================================================
 // PWA (banner de instalação)
 // =========================================================================
+// Links "Instalar a App" (sempre disponíveis, mesmo depois de fechar o banner):
+// só se escondem quando o portal já está aberto como app.
+function mostrarLinksInstalar() {
+  const naApp = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+  document.querySelectorAll(".link-instalar-app").forEach((el) => el.classList.toggle("hidden", Boolean(naApp)));
+}
+
 function inicializarPWA_Flutuante() {
   const banner = document.getElementById("pwa-install-banner");
   const btnInstall = document.getElementById("pwa-install-btn");
@@ -113,6 +120,7 @@ function inicializarPWA_Flutuante() {
   });
 }
 
+mostrarLinksInstalar();
 inicializarPWA_Flutuante();
 
 // =========================================================================

@@ -4,7 +4,7 @@ import { state } from "./state.js";
 import { formatarNomeCurto, escapeHTML, MESES_PT, mesLocalISO, dataLocalISO, ehSocioPT } from "./helpers.js";
 import { abrirModalEliminarSocio } from "./main.js";
 import { mostrarAviso } from "./toast.js";
-import { WEBHOOK_MAKE_URL } from "./config.js";
+import { WEBHOOK_MAKE_URL, LINK_INSTALAR_APP } from "./config.js";
 import { abrirModalCongelar } from "./congelamentos.js";
 
 let paginaAtualAtivos = 1;
@@ -519,6 +519,7 @@ export function initSociosEvents() {
               atleta: novoSocio.nome,
               emailAtleta: novoSocio.email,
               modalidade: novoSocio.modalidade,
+              link_instalar_app: LINK_INSTALAR_APP,
             }),
           }).catch((err) =>
             console.error("Erro ao disparar webhook de boas-vindas:", err),

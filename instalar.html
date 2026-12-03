@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Instala a app Bogas Team no teu telemóvel: acesso rápido ao portal do atleta e avisos de mensalidades e aulas.">
+  <meta name="theme-color" content="#000000" />
+  <title>Instalar a App | Bogas Team Fight Center</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="./img/icones/icon-192.png" />
+  <link rel="apple-touch-icon" href="./img/icones/apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./CSS/theme.css" />
+  <link rel="stylesheet" href="./CSS/menu.css" />
+  <link rel="stylesheet" href="./CSS/instalar.css" />
+</head>
+
+<body class="page-instalar">
+  <!-- Menu: desenhado pelo JS/menu.js (fonte única para todas as páginas) -->
+  <header class="site-header"></header>
+  <div class="site-nav-overlay" aria-hidden="true"></div>
+  <script src="./JS/menu.js"></script>
+
+  <main class="instalar-main">
+    <section class="instalar-cartao">
+      <img class="instalar-icone" src="./img/icones/icon-192.png" alt="" width="96" height="96">
+      <h1>App Bogas Team</h1>
+      <p class="instalar-intro">Acesso rápido ao teu portal de atleta e avisos de mensalidades e aulas no telemóvel.</p>
+
+      <!-- A app já está aberta como app / já instalada -->
+      <div id="estadoInstalada" class="instalar-estado hidden">
+        <p class="instalar-ok"><i class='bx bx-check-circle'></i> A app já está instalada neste telemóvel.</p>
+        <a href="./portal.html" class="instalar-botao"><i class='bx bx-user'></i> Abrir o portal</a>
+      </div>
+
+      <!-- Android / Chrome: instalação com um toque -->
+      <div id="estadoAndroid" class="instalar-estado hidden">
+        <button type="button" id="btnInstalar" class="instalar-botao" disabled>
+          <i class='bx bx-loader-alt bx-spin'></i> <span id="textoInstalar">A preparar...</span>
+        </button>
+      </div>
+
+      <!-- Android sem o botão automático (outro browser, link aberto dentro do Gmail, etc.) -->
+      <div id="estadoAndroidManual" class="instalar-estado hidden">
+        <a id="linkAbrirChrome" href="./instalar.html" class="instalar-botao"><i class='bx bxl-chrome'></i> Abrir no Chrome</a>
+        <p class="instalar-sub">Ou, no Chrome:</p>
+        <ol class="instalar-passos">
+          <li>Toca no menu <strong>⋮</strong> no canto superior direito.</li>
+          <li>Escolhe <strong>"Instalar app"</strong> ou <strong>"Adicionar ao ecrã principal"</strong>.</li>
+          <li>Confirma em <strong>"Instalar"</strong>.</li>
+        </ol>
+      </div>
+
+      <!-- iPhone com Safari -->
+      <div id="estadoIOS" class="instalar-estado hidden">
+        <ol class="instalar-passos">
+          <li>Toca no ícone <strong>Partilhar</strong> <i class='bx bx-export'></i> na barra do Safari.</li>
+          <li>Desliza e escolhe <strong>"Adicionar ao ecrã principal"</strong>.</li>
+          <li>Toca em <strong>"Adicionar"</strong> no canto superior direito.</li>
+        </ol>
+      </div>
+
+      <!-- iPhone fora do Safari (Gmail, Instagram, Chrome...) -->
+      <div id="estadoIOSOutro" class="instalar-estado hidden">
+        <p class="instalar-aviso"><i class='bx bx-info-circle'></i> No iPhone a app instala-se pelo <strong>Safari</strong>.</p>
+        <ol class="instalar-passos">
+          <li>Toca em <strong>"Copiar link"</strong> aqui em baixo.</li>
+          <li>Abre o <strong>Safari</strong>, cola o link na barra de endereço e abre a página.</li>
+          <li>Segue os passos que aparecem.</li>
+        </ol>
+      </div>
+
+      <!-- Computador -->
+      <div id="estadoComputador" class="instalar-estado hidden">
+        <p class="instalar-aviso"><i class='bx bx-mobile'></i> Abre esta página no teu <strong>telemóvel</strong> para instalares a app.</p>
+        <p class="instalar-link">bogasteamkickboxing.pt/instalar.html</p>
+      </div>
+
+      <button type="button" id="btnCopiarLink" class="instalar-botao instalar-botao-secundario hidden">
+        <i class='bx bx-copy'></i> <span id="textoCopiar">Copiar link</span>
+      </button>
+    </section>
+
+    <section class="instalar-cartao instalar-depois">
+      <h2><i class='bx bx-bell'></i> Depois de instalar</h2>
+      <ol class="instalar-passos">
+        <li>Abre a app <strong>Bogas Team</strong> no ecrã principal.</li>
+        <li>Entra com o teu <strong>email</strong> e a tua <strong>password</strong>.</li>
+        <li>Toca em <strong>"Ativar Alertas"</strong> para receberes os avisos.</li>
+      </ol>
+    </section>
+  </main>
+
+  <script src="./JS/instalar.js" defer></script>
+  <script src="./JS/registar-sw.js" defer></script>
+</body>
+
+</html>

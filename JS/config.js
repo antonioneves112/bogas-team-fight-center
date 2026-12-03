@@ -14,3 +14,6 @@ export const WEBHOOK_MAKE_URL =
 export const EMAIL_ADMIN = "antonio.carlos.cosme.boturao@gmail.com";
 
 export const CHAVE_TOKEN_PORTAL = "bogas_portal_token";
+
+// Página para instalar a app (vai no email de boas-vindas, campo link_instalar_app).
+export const LINK_INSTALAR_APP = "https://www.bogasteamkickboxing.pt/instalar.html";

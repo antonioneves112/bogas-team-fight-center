@@ -165,6 +165,28 @@ body.page-portal {
   font-size: 1.2rem;
 }
 
+a.btn-acao-portal {
+  text-decoration: none;
+}
+
+/* Link "Instalar a app" por baixo do login */
+.link-instalar-login {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 16px;
+  color: var(--accent);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.link-instalar-login i {
+  font-size: 1.2rem;
+}
+
 .modal-historico-size {
   max-width: 600px;
 }
