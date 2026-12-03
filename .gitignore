@@ -2,3 +2,6 @@
 
 # Ficheiros temporários do CLI do Supabase
 supabase/.temp/
+
+# Blueprints exportados do Make (têm dados internos da conta: não vão para o Git)
+make/*.blueprint*.json
