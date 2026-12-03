@@ -207,6 +207,8 @@ try {
   const caminhoFoto = mock.tabelas.produtos.find((x) => x.id === luvasId).foto_path;
   r.ok("Produto fica ligado à foto (foto_path)", caminhoFoto && `fotos_produtos/${caminhoFoto}` === envio?.caminho, caminhoFoto);
   r.ok("Lista de produtos mostra a miniatura", await p.evaluate((id) => !!document.querySelector(`#tabelaProdutos .produto-miniatura[data-foto="${id}"] img`), luvasId));
+  const srcMiniatura = await p.evaluate((id) => document.querySelector(`#tabelaProdutos .produto-miniatura[data-foto="${id}"] img`).getAttribute("src"), luvasId);
+  r.ok("Foto privada: o dashboard usa URL assinado (com token), nunca o público", srcMiniatura.includes("/object/sign/") && srcMiniatura.includes("token=") && mock.pedidosA("storage", "publico").length === 0, srcMiniatura);
   await clicar(p, `#tabelaProdutos .produto-miniatura[data-foto="${luvasId}"]`);
   await p.waitForFunction(() => document.getElementById("fotoProdutoAmpliada").complete && document.getElementById("fotoProdutoAmpliada").naturalWidth > 0, null, { timeout: 5000 }).catch(() => {});
   const ampliada = await p.evaluate(() => ({ largura: document.getElementById("fotoProdutoAmpliada").naturalWidth, nome: document.getElementById("fotoProdutoNome").textContent, preco: document.getElementById("fotoProdutoPreco").textContent }));

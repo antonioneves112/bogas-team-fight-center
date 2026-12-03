@@ -75,6 +75,7 @@ let sociosVenda = [];
 let vendaSelecionada = null;
 let produtoStock = null;
 let fotosAtivas = true; // falso enquanto a migração 06 não tiver corrido
+let urlsFotos = new Map(); // foto_path -> URL assinado (temporário)
 let fotoProduto = { nova: null, remover: false }; // foto escolhida no modal do produto
 let urlPreviewLocal = "";
 
@@ -112,8 +113,24 @@ async function lerProdutos() {
   return fotosAtivas ? resp : supabase.from("produtos").select(COLUNAS_PRODUTO).order("nome");
 }
 
-const urlFoto = (produto) =>
-  fotosAtivas && produto?.foto_path ? supabase.storage.from(BUCKET_FOTOS).getPublicUrl(produto.foto_path).data.publicUrl : "";
+const urlFoto = (produto) => (fotosAtivas && produto?.foto_path ? urlsFotos.get(produto.foto_path) || "" : "");
+
+// O bucket é PRIVADO (só treinadores): as fotos vêem-se por URLs assinados,
+// pedidos todos de uma vez a cada carregamento. Sem login não há URL.
+const VALIDADE_URL_FOTO = 12 * 60 * 60; // 12 h (cada recarregamento renova)
+async function assinarFotos() {
+  const caminhos = produtos.map((p) => p.foto_path).filter(Boolean);
+  if (!fotosAtivas || !caminhos.length) {
+    urlsFotos = new Map();
+    return;
+  }
+  try {
+    const assinados = await db(supabase.storage.from(BUCKET_FOTOS).createSignedUrls(caminhos, VALIDADE_URL_FOTO));
+    urlsFotos = new Map(assinados.filter((a) => a.signedUrl && !a.error).map((a) => [a.path, a.signedUrl]));
+  } catch {
+    urlsFotos = new Map(); // sem fotos, mas as vendas continuam a funcionar
+  }
+}
 
 export async function carregarVendasEStock() {
   const [inicio, fim] = limitesDoMes(mesSelecionado());
@@ -136,6 +153,7 @@ export async function carregarVendasEStock() {
       produto_variantes: [...(p.produto_variantes || [])].sort(ordenarVariantes),
     }));
     vendas = respVendas.data;
+    await assinarFotos();
 
     atualizarTitulo();
     renderizarResumo();

@@ -74,7 +74,8 @@ Lê esta skill toda antes de alterar código. Quando perguntarem "o que fizemos?
 - **Venda em passos (2026-12-03):** no "Adicionar artigo" há pesquisa (palavras soltas, sem acentos, procura no nome, categoria e tamanhos) e o seletor de categoria antes do produto, para a lista ser curta.
 - **Fotografia do produto (2026-12-03, migração `06_fotos_produtos.sql`):**
   - coluna `produtos.foto_path` (caminho no bucket, não o URL, para se poder apagar a foto antiga);
-  - bucket `fotos_produtos` **público para leitura** (fotos de material, nada pessoal), máx. 2 MB e só imagens; enviar, trocar e apagar só para treinadores (`is_treinador()` nas políticas de `storage.objects`);
+  - bucket `fotos_produtos` **PRIVADO** (pedido do dono: as fotos são só para os treinadores, **não** aparecem no `merchandising.html` nem no site público), máx. 2 MB e só imagens; ver, enviar, trocar e apagar só para treinadores (`is_treinador()` nas políticas de `storage.objects`);
+  - o dashboard mostra-as com **URLs assinados** (`createSignedUrls`, válidos 12 h, renovados a cada carregamento). Não uses `getPublicUrl` neste bucket;
   - o browser reduz a foto para 1000 px em WEBP (JPEG no Safari antigo) antes de enviar, por isso fica com ~100-200 KB;
   - na venda, a miniatura "Mostrar ao cliente" abre a foto em grande com nome e preço; na lista de produtos, tocar na miniatura faz o mesmo;
   - **se a migração 06 não tiver corrido**, os produtos lêem-se sem a coluna (erro 42703 → nova leitura) e o campo da foto fica escondido.

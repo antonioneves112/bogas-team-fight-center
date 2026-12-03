@@ -153,9 +153,23 @@ export class MockSupabase {
     if (caminho.startsWith("/storage/v1/object/")) {
       this.ficheiros ||= new Map();
       const resto = decodeURIComponent(caminho.replace("/storage/v1/object/", ""));
+      // Bucket privado: URL público não funciona; só URLs assinados com token.
       if (metodo === "GET" && resto.startsWith("public/")) {
-        const ficheiro = this.ficheiros.get(resto.replace("public/", ""));
-        if (!ficheiro) return this.responder(route, 404, { message: "Object not found" });
+        this.pedidos.push({ tipo: "storage", nome: "publico", caminho: resto });
+        return this.responder(route, 400, { statusCode: "404", error: "Bucket not found", message: "Bucket not found" });
+      }
+      if (metodo === "POST" && resto.startsWith("sign/")) {
+        const bucket = resto.replace("sign/", "").replace(/\/$/, "");
+        this.pedidos.push({ tipo: "storage", nome: "assinar", caminhos: corpo?.paths || [] });
+        return this.responder(route, 200, (corpo?.paths || []).map((p) => ({
+          path: p,
+          signedURL: this.ficheiros.has(`${bucket}/${p}`) ? `/object/sign/${bucket}/${p}?token=simulado` : null,
+          error: this.ficheiros.has(`${bucket}/${p}`) ? null : "Object not found",
+        })));
+      }
+      if (metodo === "GET" && resto.startsWith("sign/")) {
+        const ficheiro = url.searchParams.get("token") ? this.ficheiros.get(resto.replace("sign/", "")) : null;
+        if (!ficheiro) return this.responder(route, 400, { message: "Invalid signature" });
         return route.fulfill({ status: 200, headers: { "content-type": ficheiro.tipo, "access-control-allow-origin": "*" }, body: ficheiro.dados });
       }
       if (metodo === "POST" || metodo === "PUT") {
