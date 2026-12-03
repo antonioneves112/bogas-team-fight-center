@@ -16,7 +16,8 @@ const euros = (v) => `${(Number(v) || 0).toFixed(2)}€`;
 
 const CATEGORIAS_SUGERIDAS = [
   "Luvas",
-  "Proteções",
+  "Capacetes",
+  "Caneleiras",
   "Ligaduras",
   "Protetores bucais",
   "Vestuário",
@@ -368,7 +369,7 @@ function preencherCategoriasVenda() {
   preencherProdutosVenda();
 }
 
-// Sem acentos e em minúsculas, para "protecoes" encontrar "Proteções".
+// Sem acentos e em minúsculas, para "calcoes" encontrar "Calções".
 const normalizar = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 // Cada palavra escrita tem de aparecer no nome, categoria ou tamanhos (por qualquer ordem).
