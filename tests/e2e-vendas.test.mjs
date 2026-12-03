@@ -180,6 +180,68 @@ try {
   await espera(800);
   r.ok("Entrada de 5 unidades no 14oz", mock.pedidosA("rpc", "repor_stock")[0]?.corpo?.p_quantidade === 5 && (await p.evaluate(() => document.getElementById("tabelaProdutos").innerText)).includes("14oz: 5"));
 
+  // ---------- Fotografia do produto ----------
+  await limparToasts(p);
+  await clicar(p, `.btn-editar-produto[data-id="${luvasId}"]`);
+  r.ok("Produto sem foto: mostra 'Escolher foto' e sem botão Remover", (await p.textContent("#produtoFotoTexto")) === "Escolher foto" && !(await visivel(p, "btnRemoverFotoProduto")));
+  // Foto "grande" (1600×1200) gerada no browser, como a de um telemóvel.
+  const pngBase64 = await p.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 1600;
+    c.height = 1200;
+    const g = c.getContext("2d");
+    g.fillStyle = "#c00";
+    g.fillRect(0, 0, 1600, 1200);
+    g.fillStyle = "#fff";
+    g.fillRect(400, 300, 800, 600);
+    return c.toDataURL("image/png").split(",")[1];
+  });
+  await p.setInputFiles("#produtoFoto", { name: "luvas.png", mimeType: "image/png", buffer: Buffer.from(pngBase64, "base64") });
+  await p.waitForFunction(() => !document.getElementById("produtoFotoPreview").classList.contains("hidden"), null, { timeout: 5000 }).catch(() => {});
+  r.ok("Escolher foto mostra a pré-visualização e 'Trocar foto' + Remover", (await visivel(p, "produtoFotoPreview")) && (await p.textContent("#produtoFotoTexto")) === "Trocar foto" && (await visivel(p, "btnRemoverFotoProduto")));
+  await submeter(p, "formProduto");
+  await espera(1000);
+  const envio = mock.pedidosA("storage", "upload")[0];
+  r.ok("Foto enviada para o bucket fotos_produtos/<id>/... em WEBP", envio?.caminho?.startsWith(`fotos_produtos/${luvasId}/`) && envio.caminho.endsWith(".webp") && envio.conteudo === "image/webp", JSON.stringify(envio));
+  r.ok("Foto comprimida no browser antes de enviar (< 200 KB)", envio?.bytes > 0 && envio.bytes < 200 * 1024, `${envio?.bytes} bytes`);
+  const caminhoFoto = mock.tabelas.produtos.find((x) => x.id === luvasId).foto_path;
+  r.ok("Produto fica ligado à foto (foto_path)", caminhoFoto && `fotos_produtos/${caminhoFoto}` === envio?.caminho, caminhoFoto);
+  r.ok("Lista de produtos mostra a miniatura", await p.evaluate((id) => !!document.querySelector(`#tabelaProdutos .produto-miniatura[data-foto="${id}"] img`), luvasId));
+  await clicar(p, `#tabelaProdutos .produto-miniatura[data-foto="${luvasId}"]`);
+  await p.waitForFunction(() => document.getElementById("fotoProdutoAmpliada").complete && document.getElementById("fotoProdutoAmpliada").naturalWidth > 0, null, { timeout: 5000 }).catch(() => {});
+  const ampliada = await p.evaluate(() => ({ largura: document.getElementById("fotoProdutoAmpliada").naturalWidth, nome: document.getElementById("fotoProdutoNome").textContent, preco: document.getElementById("fotoProdutoPreco").textContent }));
+  r.ok("Tocar na miniatura abre a foto em grande com nome e preço", (await visivel(p, "modalFotoProduto")) && ampliada.nome === "Luvas Bogas" && ampliada.preco === "45.00€", JSON.stringify(ampliada));
+  r.ok("Foto reduzida para 1000 px de largura máxima", ampliada.largura === 1000, String(ampliada.largura));
+  await clicar(p, "#modalFotoProduto");
+  r.ok("Um toque fecha a foto em grande", !(await visivel(p, "modalFotoProduto")));
+
+  await clicar(p, "#btnNovaVenda");
+  await espera(500);
+  await definir(p, "vendaCategoria", "Luvas");
+  await definir(p, "vendaProduto", String(luvasId));
+  r.ok("Nova venda: produto com foto mostra a miniatura 'Mostrar ao cliente'", (await visivel(p, "vendaFotoProduto")) && (await p.getAttribute("#vendaFotoImg", "src")).includes(caminhoFoto));
+  await clicar(p, "#vendaFotoProduto");
+  r.ok("Nova venda: tocar na miniatura abre a foto em grande por cima da venda", (await visivel(p, "modalFotoProduto")) && (await visivel(p, "modalNovaVenda")));
+  await clicar(p, "#modalFotoProduto");
+  await definir(p, "vendaCategoria", "Ligaduras");
+  await definir(p, "vendaProduto", "500");
+  r.ok("Nova venda: produto sem foto não mostra miniatura", !(await visivel(p, "vendaFotoProduto")));
+  await clicar(p, "#btnFecharNovaVenda");
+
+  await clicar(p, `.btn-editar-produto[data-id="${luvasId}"]`);
+  r.ok("Editar produto com foto mostra a foto atual", (await visivel(p, "produtoFotoPreview")) && (await p.textContent("#produtoFotoTexto")) === "Trocar foto");
+  await clicar(p, "#btnRemoverFotoProduto");
+  await submeter(p, "formProduto");
+  await espera(800);
+  r.ok("Remover foto desliga-a do produto e apaga o ficheiro", mock.tabelas.produtos.find((x) => x.id === luvasId).foto_path === null && JSON.stringify(mock.pedidosA("storage", "remove")[0]?.caminhos) === JSON.stringify([`fotos_produtos/${caminhoFoto}`]));
+  r.ok("Sem foto, a miniatura sai da lista", !(await p.evaluate(() => !!document.querySelector("#tabelaProdutos .produto-miniatura"))));
+  await clicar(p, `.btn-editar-produto[data-id="${luvasId}"]`);
+  await p.setInputFiles("#produtoFoto", { name: "texto.txt", mimeType: "text/plain", buffer: Buffer.from("isto não é uma foto") });
+  await espera(300);
+  r.ok("Ficheiro que não é imagem é recusado com aviso", (await toasts(p)).includes("Não foi possível ler esta foto") && !(await visivel(p, "produtoFotoPreview")));
+  await clicar(p, "#btnFecharProduto");
+  await limparToasts(p);
+
   // ---------- Arquivar ----------
   await clicar(p, `.btn-arquivar-produto[data-id="500"]`);
   await espera(800);
@@ -203,6 +265,20 @@ try {
 
   r.ok("Sem erros de JavaScript", registo.erros.length === 0, registo.erros.join(" | "));
   await contexto.close();
+
+  // ---------- BD sem a migração 06 (fotos): vendas funcionam, sem campo de foto ----------
+  {
+    const m = novoMock();
+    m.tabelas.produtos.forEach((x) => delete x.foto_path);
+    const { contexto: c4, registo: reg4, p: p4 } = await abrirDashboard(m);
+    await clicar(p4, "#btnAbrirVendas");
+    await espera(800);
+    r.ok("Sem migração 06: produtos aparecem na mesma", (await p4.evaluate(() => document.getElementById("tabelaProdutos").textContent)).includes("Ligaduras"));
+    await clicar(p4, "#btnNovoProduto");
+    r.ok("Sem migração 06: o campo da foto fica escondido", !(await visivel(p4, "grupoProdutoFoto")));
+    r.ok("Sem migração 06: sem erros de JavaScript", reg4.erros.length === 0, reg4.erros.join(" | "));
+    await c4.close();
+  }
 
   // ---------- BD sem a migração 03: mensagem clara, resto do dashboard intacto ----------
   {

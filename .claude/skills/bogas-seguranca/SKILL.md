@@ -71,6 +71,13 @@ Lê esta skill toda antes de alterar código. Quando perguntarem "o que fizemos?
 - **Porque é que o lucro das vendas antigas não muda:** o `venda_itens` guarda o `custo_unitario` e o `preco_unitario` da altura da venda. Mudar o preço do produto depois não altera o passado.
 - **Relatório PDF:** tem uma secção "VENDAS DE MATERIAL". O balanço passa a ser receitas + **lucro das vendas pagas** − despesas. As vendas anuladas não contam e as pendentes aparecem na tabela, mas não entram no lucro.
 - **Se a migração 03 ainda não tiver corrido:** a área de vendas mostra um aviso a dizer isso, e o resto do dashboard e o PDF continuam a funcionar (há teste para isso).
+- **Venda em passos (2026-12-03):** no "Adicionar artigo" há pesquisa (palavras soltas, sem acentos, procura no nome, categoria e tamanhos) e o seletor de categoria antes do produto, para a lista ser curta.
+- **Fotografia do produto (2026-12-03, migração `06_fotos_produtos.sql`):**
+  - coluna `produtos.foto_path` (caminho no bucket, não o URL, para se poder apagar a foto antiga);
+  - bucket `fotos_produtos` **público para leitura** (fotos de material, nada pessoal), máx. 2 MB e só imagens; enviar, trocar e apagar só para treinadores (`is_treinador()` nas políticas de `storage.objects`);
+  - o browser reduz a foto para 1000 px em WEBP (JPEG no Safari antigo) antes de enviar, por isso fica com ~100-200 KB;
+  - na venda, a miniatura "Mostrar ao cliente" abre a foto em grande com nome e preço; na lista de produtos, tocar na miniatura faz o mesmo;
+  - **se a migração 06 não tiver corrido**, os produtos lêem-se sem a coluna (erro 42703 → nova leitura) e o campo da foto fica escondido.
 
 ## 3.2 Estatísticas (acrescentado em 2026-11-08)
 
@@ -140,6 +147,7 @@ Lê esta skill toda antes de alterar código. Quando perguntarem "o que fizemos?
 5. Supabase → Authentication → desligar "Allow new users to sign up".
 6. Se algo partir: `99_emergencia_reverter_fase2.sql` reabre as tabelas (é inseguro, serve só para ganhar tempo).
 7. Os atletas têm de entrar de novo **uma vez** (as sessões antigas por ID deixam de valer).
+8. Migrações posteriores (03, 04, 05, 06…) correm-se no SQL Editor **antes** de publicar o site que as usa; todas são idempotentes. O código aguenta-se se ainda não tiverem corrido (vendas sem 03, fotos sem 06).
 
 ## 5. Testes (correr SEMPRE depois de qualquer alteração)
 

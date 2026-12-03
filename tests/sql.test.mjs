@@ -325,6 +325,38 @@ r.ok("Congelar: portal mostra o congelamento no mês congelado", resumoCongelado
 const resumoDepois = await como("anon", null, async () => (await q("select portal_resumo($1, '2026-10', '2026-10-10') as r", [tokenCong]))[0].r);
 r.ok("Congelar: no mês seguinte já não está congelado (volta sozinho)", resumoDepois.congelamento === null);
 
+// ---------------- FOTOS DOS PRODUTOS (06) ----------------
+// Imita o essencial do Storage do Supabase: buckets + objects com RLS ligado.
+await db.exec(`
+create schema if not exists storage;
+create table if not exists storage.buckets (id text primary key, name text, public boolean default false,
+  file_size_limit bigint, allowed_mime_types text[]);
+create table if not exists storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid);
+alter table storage.objects enable row level security;
+grant usage on schema storage to anon, authenticated;
+grant select, insert, update, delete on storage.objects to anon, authenticated;
+`);
+await db.exec(sqlDe("06_fotos_produtos.sql"));
+await db.exec(sqlDe("06_fotos_produtos.sql"));
+r.ok("Fotos: migração 06 corre e é idempotente (2x)", true);
+const bucket = (await q("select public, file_size_limit, allowed_mime_types from storage.buckets where id = 'fotos_produtos'"))[0];
+r.ok("Fotos: bucket público para ler, com limite de 2 MB e só imagens", bucket?.public === true && Number(bucket.file_size_limit) === 2097152 && !bucket.allowed_mime_types.includes("text/html"), JSON.stringify(bucket));
+const erroAnonFoto = await como("anon", null, () => falha("insert into storage.objects (bucket_id, name) values ('fotos_produtos', 'x.webp')"));
+r.ok("Fotos: público NÃO envia fotos", !!erroAnonFoto, erroAnonFoto);
+const erroIntrusoFoto = await como("authenticated", INTRUSO, () => falha("insert into storage.objects (bucket_id, name) values ('fotos_produtos', 'x.webp')"));
+r.ok("Fotos: conta não-treinador NÃO envia fotos", !!erroIntrusoFoto, erroIntrusoFoto);
+await como("authenticated", TREINADOR, () => q("insert into storage.objects (bucket_id, name) values ('fotos_produtos', '1/a.webp')"));
+r.ok("Fotos: treinador envia foto", (await q("select count(*)::int n from storage.objects where name = '1/a.webp'"))[0].n === 1);
+await como("authenticated", INTRUSO, () => q("delete from storage.objects where bucket_id = 'fotos_produtos'"));
+r.ok("Fotos: conta não-treinador NÃO apaga fotos", (await q("select count(*)::int n from storage.objects where name = '1/a.webp'"))[0].n === 1);
+const idProdFoto = (await q("select id from produtos order by id limit 1"))[0].id;
+await como("authenticated", TREINADOR, () => q("update produtos set foto_path = '1/a.webp' where id = $1", [idProdFoto]));
+r.ok("Fotos: treinador liga a foto ao produto", (await q("select foto_path from produtos where id = $1", [idProdFoto]))[0].foto_path === "1/a.webp");
+const erroAnonProd = await como("anon", null, () => falha("update produtos set foto_path = 'x' where id = $1", [idProdFoto]));
+r.ok("Fotos: público NÃO muda a foto de um produto", /permission denied/.test(erroAnonProd || ""), erroAnonProd);
+await como("authenticated", TREINADOR, () => q("delete from storage.objects where name = '1/a.webp'"));
+r.ok("Fotos: treinador apaga foto", (await q("select count(*)::int n from storage.objects where name = '1/a.webp'"))[0].n === 0);
+
 // ---------------- EMERGÊNCIA ----------------
 await db.exec(sqlDe("99_emergencia_reverter_fase2.sql"));
 r.ok("Script de emergência corre sem erros", true);

@@ -43,7 +43,13 @@ const ERROS = {
   STOCK_INVALIDO: "O stock inicial não pode ser negativo.",
   VENDA_JA_ANULADA: "Esta venda já estava anulada.",
   VENDA_NAO_PENDENTE: "Esta venda já não está pendente.",
+  FOTO_INVALIDA: "Não foi possível ler esta foto. Usa uma imagem JPG, PNG ou WEBP.",
 };
+
+// Fotografias dos produtos (migração 06_fotos_produtos.sql)
+const BUCKET_FOTOS = "fotos_produtos";
+const LADO_MAX_FOTO = 1000; // px: chega para mostrar no ecrã e fica com ~100-200 KB
+const COLUNAS_PRODUTO = "id, nome, categoria, preco_compra, preco_venda, stock_minimo, ativo, produto_variantes(id, nome, stock)";
 
 function mensagemErro(err) {
   const msg = err?.message || "";
@@ -68,6 +74,9 @@ let carrinho = [];
 let sociosVenda = [];
 let vendaSelecionada = null;
 let produtoStock = null;
+let fotosAtivas = true; // falso enquanto a migração 06 não tiver corrido
+let fotoProduto = { nova: null, remover: false }; // foto escolhida no modal do produto
+let urlPreviewLocal = "";
 
 function mesSelecionado() {
   return $("filtroMesMensalidade")?.value || mesLocalISO();
@@ -95,14 +104,22 @@ const produtoComStockBaixo = (p) => p.ativo && p.produto_variantes.some((v) => v
 // ---------------------------------------------------------------------------
 // CARREGAR DADOS
 // ---------------------------------------------------------------------------
+// Lê os produtos com a foto; se a coluna ainda não existir (migração 06 por
+// correr), lê sem ela e a área de vendas funciona na mesma, só sem fotos.
+async function lerProdutos() {
+  const resp = await supabase.from("produtos").select(`${COLUNAS_PRODUTO}, foto_path`).order("nome");
+  fotosAtivas = resp.error?.code !== "42703";
+  return fotosAtivas ? resp : supabase.from("produtos").select(COLUNAS_PRODUTO).order("nome");
+}
+
+const urlFoto = (produto) =>
+  fotosAtivas && produto?.foto_path ? supabase.storage.from(BUCKET_FOTOS).getPublicUrl(produto.foto_path).data.publicUrl : "";
+
 export async function carregarVendasEStock() {
   const [inicio, fim] = limitesDoMes(mesSelecionado());
   try {
     const [respProdutos, respVendas] = await Promise.all([
-      supabase
-        .from("produtos")
-        .select("id, nome, categoria, preco_compra, preco_venda, stock_minimo, ativo, produto_variantes(id, nome, stock)")
-        .order("nome"),
+      lerProdutos(),
       supabase
         .from("vendas")
         .select("id, data, socio_id, cliente_nome, estado, metodo, total, custo_total, notas, venda_itens(produto_nome, variante_nome, quantidade, preco_unitario)")
@@ -244,7 +261,7 @@ function renderizarProdutos() {
       const dicaStock = esgotados.length && comStock.length ? ` title="Esgotado: ${e(esgotados.join(", "))}"` : "";
       return `
       <tr class="${p.ativo ? "" : "produto-arquivado"}">
-        <td data-label="Produto"><strong>${e(p.nome)}</strong>${p.ativo ? "" : " <span class='badge badge-inativo'>Arquivado</span>"}</td>
+        <td data-label="Produto">${urlFoto(p) ? `<button type="button" class="produto-miniatura" data-foto="${e(p.id)}" title="Ver foto"><img src="${e(urlFoto(p))}" alt="" loading="lazy"></button>` : ""}<strong>${e(p.nome)}</strong>${p.ativo ? "" : " <span class='badge badge-inativo'>Arquivado</span>"}</td>
         <td data-label="Categoria">${e(p.categoria)}</td>
         <td data-label="Compra">${euros(compra)}</td>
         <td data-label="Venda">${euros(venda)}</td>
@@ -381,6 +398,7 @@ function produtoPorId(id) {
 function preencherVariantes() {
   const produto = produtoPorId($("vendaProduto").value);
   const select = $("vendaVariante");
+  mostrarFotoVenda(produto);
   if (!produto) {
     select.innerHTML = "";
     select.disabled = true;
@@ -398,6 +416,27 @@ function preencherVariantes() {
   if (primeiraDisponivel) select.value = primeiraDisponivel.value;
   $("vendaPreco").value = Number(produto.preco_venda).toFixed(2);
   $("vendaQuantidade").value = 1;
+}
+
+function mostrarFotoVenda(produto) {
+  const url = urlFoto(produto);
+  const img = $("vendaFotoImg");
+  mostrar($("vendaFotoProduto"), Boolean(url));
+  if (url) {
+    img.src = url;
+    img.alt = `Foto: ${produto.nome}`;
+  } else img.removeAttribute("src");
+}
+
+// Foto em grande, para mostrar ao cliente.
+function abrirFotoGrande(produto) {
+  const url = urlFoto(produto);
+  if (!url) return;
+  $("fotoProdutoAmpliada").src = url;
+  $("fotoProdutoAmpliada").alt = produto.nome;
+  $("fotoProdutoNome").textContent = produto.nome;
+  $("fotoProdutoPreco").textContent = euros(produto.preco_venda);
+  mostrar($("modalFotoProduto"), true);
 }
 
 function adicionarAoCarrinho() {
@@ -540,6 +579,10 @@ function abrirProduto(produto = null) {
   $("produtoPrecoCompra").value = produto ? Number(produto.preco_compra).toFixed(2) : "";
   $("produtoPrecoVenda").value = produto ? Number(produto.preco_venda).toFixed(2) : "";
   $("produtoStockMinimo").value = produto ? produto.stock_minimo : 2;
+  fotoProduto = { nova: null, remover: false };
+  libertarPreviewLocal();
+  mostrar($("grupoProdutoFoto"), fotosAtivas);
+  atualizarPreviewFoto(urlFoto(produto));
 
   const lista = $("listaVariantes");
   lista.replaceChildren();
@@ -548,6 +591,93 @@ function abrirProduto(produto = null) {
   );
   atualizarMargem();
   mostrar($("modalProduto"), true);
+}
+
+// ---------------------------------------------------------------------------
+// FOTO DO PRODUTO
+// ---------------------------------------------------------------------------
+function libertarPreviewLocal() {
+  if (urlPreviewLocal) URL.revokeObjectURL(urlPreviewLocal);
+  urlPreviewLocal = "";
+}
+
+function atualizarPreviewFoto(url) {
+  const img = $("produtoFotoPreview");
+  mostrar(img, Boolean(url));
+  if (url) img.src = url;
+  else img.removeAttribute("src");
+  mostrar($("btnRemoverFotoProduto"), Boolean(url));
+  $("produtoFotoTexto").textContent = url ? "Trocar foto" : "Escolher foto";
+}
+
+// Reduz a foto no próprio telemóvel antes de enviar (fotos de 5-10 MB passam
+// a ~150 KB): o envio é rápido e o bucket aceita no máximo 2 MB.
+async function comprimirFoto(ficheiro) {
+  if (!ficheiro.type.startsWith("image/")) throw new Error("FOTO_INVALIDA");
+  let imagem;
+  try {
+    imagem = await createImageBitmap(ficheiro);
+  } catch {
+    throw new Error("FOTO_INVALIDA");
+  }
+  const escala = Math.min(1, LADO_MAX_FOTO / Math.max(imagem.width, imagem.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(imagem.width * escala);
+  canvas.height = Math.round(imagem.height * escala);
+  canvas.getContext("2d").drawImage(imagem, 0, 0, canvas.width, canvas.height);
+  imagem.close?.();
+  const gerar = (tipo, qualidade) => new Promise((ok) => canvas.toBlob(ok, tipo, qualidade));
+  const webp = await gerar("image/webp", 0.82);
+  // Safari antigo não gera WEBP (devolve PNG): usa JPEG.
+  const blob = webp?.type === "image/webp" ? webp : await gerar("image/jpeg", 0.85);
+  if (!blob) throw new Error("FOTO_INVALIDA");
+  return blob;
+}
+
+async function escolherFotoProduto() {
+  const input = $("produtoFoto");
+  const ficheiro = input.files?.[0];
+  if (!ficheiro) return;
+  const btn = $("btnGuardarProduto");
+  btn.disabled = true; // não grava a meio da compressão
+  try {
+    const blob = await comprimirFoto(ficheiro);
+    fotoProduto = { nova: blob, remover: false };
+    libertarPreviewLocal();
+    urlPreviewLocal = URL.createObjectURL(blob);
+    atualizarPreviewFoto(urlPreviewLocal);
+  } catch (err) {
+    mostrarAviso("Fotografia", mensagemErro(err), "erro");
+  } finally {
+    input.value = ""; // permite voltar a escolher o mesmo ficheiro
+    btn.disabled = false;
+  }
+}
+
+function removerFotoProduto() {
+  fotoProduto = { nova: null, remover: true };
+  libertarPreviewLocal();
+  atualizarPreviewFoto("");
+}
+
+// Envia a foto nova (ou retira a atual) depois de o produto estar gravado.
+async function gravarFotoProduto(produtoId, caminhoAntigo) {
+  let caminhoNovo = null;
+  if (fotoProduto.nova) {
+    const extensao = fotoProduto.nova.type === "image/webp" ? "webp" : "jpg";
+    caminhoNovo = `${produtoId}/${Date.now()}.${extensao}`;
+    await db(
+      supabase.storage.from(BUCKET_FOTOS).upload(caminhoNovo, fotoProduto.nova, {
+        contentType: fotoProduto.nova.type,
+        cacheControl: "31536000", // o nome muda a cada foto, por isso pode ficar em cache
+      }),
+    );
+  }
+  await db(supabase.from("produtos").update({ foto_path: caminhoNovo }).eq("id", produtoId));
+  // A foto antiga já não é usada: apaga (se falhar, só fica um ficheiro órfão).
+  if (caminhoAntigo && caminhoAntigo !== caminhoNovo) {
+    await supabase.storage.from(BUCKET_FOTOS).remove([caminhoAntigo]).catch(() => {});
+  }
 }
 
 function atualizarMargem() {
@@ -597,9 +727,11 @@ async function submeterProduto(ev) {
   }
 
   const id = $("produtoId").value;
+  const caminhoAntigo = id ? produtoPorId(id)?.foto_path || null : null;
+  const mudouFoto = fotosAtivas && (fotoProduto.nova || (fotoProduto.remover && caminhoAntigo));
   btn.disabled = true;
   try {
-    await db(
+    const idGravado = await db(
       supabase.rpc("guardar_produto", {
         p_id: id ? Number(id) : null,
         p_nome: $("produtoNome").value.trim(),
@@ -610,6 +742,14 @@ async function submeterProduto(ev) {
         p_variantes: variantes,
       }),
     );
+    if (mudouFoto) {
+      try {
+        await gravarFotoProduto(idGravado ?? Number(id), caminhoAntigo);
+      } catch (err) {
+        mostrarAviso("Foto não guardada", `O produto foi guardado, mas a foto falhou: ${mensagemErro(err)}`, "erro");
+      }
+    }
+    libertarPreviewLocal();
     mostrarAviso("Produto guardado", `${$("produtoNome").value.trim()} foi ${id ? "atualizado" : "criado"}.`, "sucesso");
     mostrar($("modalProduto"), false);
     await carregarVendasEStock();
@@ -807,6 +947,8 @@ export function initVendasEvents() {
     if (anular) abrirAnular(venda);
   });
   $("tabelaProdutos").addEventListener("click", (ev) => {
+    const miniatura = ev.target.closest(".produto-miniatura");
+    if (miniatura) return abrirFotoGrande(produtoPorId(miniatura.dataset.foto));
     const botao = ev.target.closest("button[data-id]");
     const produto = botao && produtoPorId(botao.dataset.id);
     if (!produto) return;
@@ -844,6 +986,12 @@ export function initVendasEvents() {
     b.addEventListener("click", () => aplicarPredefinicao(b.dataset.predefinicao.split(","))),
   );
   $("formProduto").addEventListener("submit", submeterProduto);
+  $("produtoFoto").addEventListener("change", escolherFotoProduto);
+  $("btnRemoverFotoProduto").addEventListener("click", removerFotoProduto);
+
+  // Foto em grande: fecha com um toque em qualquer sítio (é só para ver).
+  $("vendaFotoProduto").addEventListener("click", () => abrirFotoGrande(produtoPorId($("vendaProduto").value)));
+  $("modalFotoProduto").addEventListener("click", () => mostrar($("modalFotoProduto"), false));
 
   // Stock, pagamento, anulação
   $("formStock").addEventListener("submit", submeterStock);

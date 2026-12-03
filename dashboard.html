@@ -1138,6 +1138,10 @@
                             </select>
                         </div>
                     </div>
+                    <button type="button" id="vendaFotoProduto" class="venda-foto hidden" title="Mostrar a foto ao cliente">
+                        <img id="vendaFotoImg" alt="">
+                        <span class="venda-foto-texto"><i class='bx bx-expand'></i> Mostrar ao cliente</span>
+                    </button>
                     <div class="form-row">
                         <div class="form-group">
                             <label for="vendaVariante">Tamanho / Variante</label>
@@ -1221,6 +1225,22 @@
                     <input type="text" id="produtoCategoria" list="listaCategorias" maxlength="40"
                         placeholder="Ex: Proteções" required>
                     <datalist id="listaCategorias"></datalist>
+                </div>
+
+                <div class="form-group" id="grupoProdutoFoto">
+                    <span class="rotulo-campo">Fotografia <span class="rotulo-opcional">(opcional, para mostrar ao cliente)</span></span>
+                    <div class="produto-foto-editor">
+                        <img id="produtoFotoPreview" class="produto-foto-preview hidden" alt="Fotografia do produto">
+                        <div class="produto-foto-acoes">
+                            <label for="produtoFoto" class="btn-tatico btn-outline-muted produto-foto-escolher">
+                                <i class='bx bx-camera'></i> <span id="produtoFotoTexto">Escolher foto</span>
+                            </label>
+                            <input type="file" id="produtoFoto" accept="image/*" class="produto-foto-input">
+                            <button type="button" id="btnRemoverFotoProduto" class="btn-tatico btn-outline-muted hidden">
+                                <i class='bx bx-trash'></i> Remover
+                            </button>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="form-row">
@@ -1333,6 +1353,17 @@
                 <button type="button" id="btnConfirmarAnularVenda" class="btn-tatico btn-danger-action">Sim, Anular</button>
             </div>
         </div>
+    </div>
+
+    <div id="modalFotoProduto" class="modal-overlay hidden modal-z-index foto-produto-overlay">
+        <figure class="foto-produto-ampliada">
+            <button type="button" id="btnFecharFotoProduto" class="btn-fechar foto-produto-fechar" aria-label="Fechar"><i class='bx bx-x'></i></button>
+            <img id="fotoProdutoAmpliada" alt="">
+            <figcaption>
+                <strong id="fotoProdutoNome"></strong>
+                <span id="fotoProdutoPreco" class="foto-produto-preco"></span>
+            </figcaption>
+        </figure>
     </div>
 
     <script src="./JS/app-routing.js" defer></script>

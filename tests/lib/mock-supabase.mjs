@@ -54,6 +54,28 @@ function aplicarFiltro(linhas, coluna, expressao) {
 
 const PARAMS_RESERVADOS = new Set(["select", "order", "limit", "offset", "on_conflict", "columns"]);
 
+// O supabase-js envia os Blob como multipart/form-data (campo cacheControl +
+// o ficheiro). Tira daí os bytes e o tipo do ficheiro, como faz o Supabase.
+function lerFicheiroEnviado(buffer, contentType) {
+  const fronteira = /boundary=(.+)$/.exec(contentType)?.[1];
+  if (!contentType.startsWith("multipart/form-data") || !fronteira) {
+    return { dados: buffer, tipo: contentType || "application/octet-stream" };
+  }
+  const separador = Buffer.from(`--${fronteira}`);
+  let inicio = buffer.indexOf(separador);
+  while (inicio !== -1) {
+    const fim = buffer.indexOf(separador, inicio + separador.length);
+    if (fim === -1) break;
+    const parte = buffer.subarray(inicio + separador.length + 2, fim - 2); // sem os \r\n das pontas
+    const fimCabecalho = parte.indexOf("\r\n\r\n");
+    const cabecalho = parte.subarray(0, fimCabecalho).toString("utf8");
+    const tipo = /content-type:\s*([^\r\n]+)/i.exec(cabecalho)?.[1];
+    if (tipo) return { dados: parte.subarray(fimCabecalho + 4), tipo: tipo.trim() };
+    inicio = fim;
+  }
+  return { dados: buffer, tipo: "application/octet-stream" };
+}
+
 export class MockSupabase {
   constructor({ tabelas = {}, rpc = {}, utilizadorAuth = null } = {}) {
     this.tabelas = clonar(tabelas);
@@ -124,6 +146,31 @@ export class MockSupabase {
       const nome = caminho.replace("/functions/v1/", "");
       this.pedidos.push({ tipo: "function", nome, corpo });
       return this.responder(route, 200, { mensagem: "ok" });
+    }
+
+    // ---------- STORAGE (fotos) ----------
+    // Guarda os ficheiros enviados em memória e serve-os pelo URL público.
+    if (caminho.startsWith("/storage/v1/object/")) {
+      this.ficheiros ||= new Map();
+      const resto = decodeURIComponent(caminho.replace("/storage/v1/object/", ""));
+      if (metodo === "GET" && resto.startsWith("public/")) {
+        const ficheiro = this.ficheiros.get(resto.replace("public/", ""));
+        if (!ficheiro) return this.responder(route, 404, { message: "Object not found" });
+        return route.fulfill({ status: 200, headers: { "content-type": ficheiro.tipo, "access-control-allow-origin": "*" }, body: ficheiro.dados });
+      }
+      if (metodo === "POST" || metodo === "PUT") {
+        const { dados, tipo } = lerFicheiroEnviado(req.postDataBuffer() || Buffer.alloc(0), req.headers()["content-type"] || "");
+        this.pedidos.push({ tipo: "storage", nome: "upload", caminho: resto, bytes: dados.length, conteudo: tipo });
+        this.ficheiros.set(resto, { dados, tipo });
+        return this.responder(route, 200, { Key: resto, Id: `ficheiro-${this.proximoId++}` });
+      }
+      if (metodo === "DELETE") {
+        const bucket = resto.replace(/\/$/, "");
+        const caminhos = (corpo?.prefixes || []).map((p) => `${bucket}/${p}`);
+        this.pedidos.push({ tipo: "storage", nome: "remove", caminhos });
+        caminhos.forEach((c) => this.ficheiros.delete(c));
+        return this.responder(route, 200, caminhos.map((c) => ({ name: c })));
+      }
     }
 
     // ---------- RPC ----------

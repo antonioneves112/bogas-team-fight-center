@@ -523,3 +523,199 @@
     margin-top: 4px;
   }
 }
+
+/* =========================================================
+   FOTOGRAFIA DO PRODUTO (mobile-first)
+   ========================================================= */
+.dash-form .rotulo-campo {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.produto-foto-editor {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.produto-foto-preview {
+  width: 100%;
+  max-height: 220px;
+  object-fit: contain;
+  border-radius: 10px;
+  border: 1px solid var(--border-light);
+  background: #111;
+}
+
+.produto-foto-acoes {
+  display: flex;
+  gap: 8px;
+}
+
+/* "Escolher/Trocar foto" é a <label> do input de ficheiro e "Remover" é um
+   <button>: o mesmo aspeto para os dois, por cima das regras de label/button do formulário. */
+.dash-form .produto-foto-acoes .btn-tatico {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 10px;
+  font-family: "Orbitron", sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+}
+
+.dash-form .produto-foto-acoes .btn-tatico.hidden {
+  display: none;
+}
+
+/* Input de ficheiro escondido mas acessível (o teclado chega lá pela label). */
+.dash-form input.produto-foto-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+.produto-foto-acoes:focus-within label.produto-foto-escolher {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Miniatura na nova venda: toca para mostrar em grande ao cliente. */
+.venda-foto {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0 0 15px;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.venda-foto img {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #111;
+}
+
+.venda-foto-texto {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+
+.venda-foto:hover,
+.venda-foto:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Miniatura na lista de produtos */
+.produto-miniatura {
+  display: inline-block;
+  vertical-align: middle;
+  width: 40px;
+  height: 40px;
+  margin-right: 8px;
+  padding: 0;
+  border: 1px solid var(--border-light);
+  border-radius: 6px;
+  overflow: hidden;
+  background: #111;
+  cursor: zoom-in;
+}
+
+.produto-miniatura img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Foto em grande, para virar o telemóvel para o cliente. Fica por cima da venda. */
+.modal-overlay.foto-produto-overlay {
+  z-index: 1100;
+  padding: 16px;
+}
+
+.foto-produto-ampliada {
+  position: relative;
+  margin: 0;
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.foto-produto-ampliada img {
+  width: 100%;
+  max-height: 75vh;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #111;
+}
+
+.foto-produto-ampliada figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 12px;
+  text-align: center;
+  font-size: 1.1rem;
+  color: #fff;
+}
+
+.foto-produto-preco {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.foto-produto-ampliada .foto-produto-fechar {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  line-height: 1;
+}
+
+@media (min-width: 768px) {
+  .produto-foto-preview {
+    max-height: 260px;
+  }
+
+  .venda-foto img {
+    width: 80px;
+    height: 80px;
+  }
+}
