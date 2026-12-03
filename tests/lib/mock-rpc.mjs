@@ -15,6 +15,12 @@ function socioDaSessao(token) {
 
 export function rpcSimuladas() {
   return {
+    // Aviso de mensalidade: o teste põe em mock.lembretePendente o que a BD devolveria (sai uma só vez).
+    lembrete_mensalidade_push(_, mock) {
+      const lembrete = mock.lembretePendente || null;
+      mock.lembretePendente = null;
+      return lembrete;
+    },
     portal_login({ p_email, p_password }, mock) {
       const s = mock.tabelas.socios.find((x) => (x.email || "").toLowerCase() === String(p_email).trim().toLowerCase());
       if (!s) return null;

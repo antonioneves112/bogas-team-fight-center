@@ -279,6 +279,23 @@ try {
   r.ok("Sem erros de JavaScript", registo.erros.length === 0, registo.erros.join(" | "));
   await contexto.close();
 
+  // ---------- Avisos automáticos de mensalidade (push ao abrir o dashboard) ----------
+  {
+    const m = novoMock();
+    m.lembretePendente = { etapa: 3, titulo: "Mensalidade por pagar", mensagem: "O estado da tua mensalidade...", socios: [SOCIO_TESTE.id, 2] };
+    const { contexto: c5, registo: reg5, p: p5 } = await abrirDashboard(m);
+    await p5.waitForFunction(() => (document.getElementById("toast-container")?.innerText || "").includes("Lembrete"), null, { timeout: 5000 }).catch(() => {});
+    const pushes = m.pedidosA("function", "notificar-alvo");
+    r.ok("Avisos: ao abrir o dashboard envia o push a cada sócio da lista", pushes.length === 2 && pushes.every((x) => x.corpo.titulo === "Mensalidade por pagar"), JSON.stringify(pushes.map((x) => x.corpo)));
+    r.ok("Avisos: o treinador vê quantos sócios foram avisados", (await toasts(p5)).includes("enviado a 2 sócios"));
+    await p5.reload();
+    await esperarDashboard(p5);
+    await espera(800);
+    r.ok("Avisos: reabrir o dashboard não repete o push", m.pedidosA("function", "notificar-alvo").length === 2);
+    r.ok("Avisos: sem erros de JavaScript", reg5.erros.length === 0, reg5.erros.join(" | "));
+    await c5.close();
+  }
+
   // ---------- BD sem a migração 06 (fotos): vendas funcionam, sem campo de foto ----------
   {
     const m = novoMock();

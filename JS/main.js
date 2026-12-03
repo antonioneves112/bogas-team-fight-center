@@ -28,6 +28,7 @@ import { initVendasEvents } from "./vendas.js";
 import { initEstatisticasEvents } from "./estatisticas.js";
 import { initCongelamentosEvents } from "./congelamentos.js";
 import { melhorarSelects } from "./seletor.js";
+import { enviarLembretesMensalidade } from "./lembretes.js";
 import {
   exportarGuerreirosPDF,
   exportarMensalidadesPDF,
@@ -80,6 +81,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   initEstatisticasEvents();
   initCongelamentosEvents();
   melhorarSelects(document);
+  enviarLembretesMensalidade(); // sem await: não atrasa o arranque
 
   configurarAprovacaoAula();
   configurarPagamentoDiretoAula();

@@ -125,6 +125,14 @@ Lê esta skill toda antes de alterar código. Quando perguntarem "o que fizemos?
   - estatísticas: congelados não entram na "mensalidade estimada" da previsão.
 - **Se a migração 05 não tiver corrido:** o dashboard e as estatísticas funcionam sem congelamentos.
 
+## 3.2.3 Avisos automáticos de mensalidade (2026-12-03, migração `07_lembretes_mensalidade.sql`)
+
+- **Quando:** dia 1 (ou 2) "Novo mês de treinos", dia 3 (até 7) "Mensalidade por pagar", dia 8 (só nesse dia) "Último dia... multa de 20€".
+- **A quem:** `_socios_mensalidade_por_pagar(mes)`: Ativos já inscritos, não PT, não congelados e sem mensalidade paga no mês; mais quem tem mensalidade "Pendente" lançada.
+- **Uma só vez por mês:** a tabela `lembretes_mensalidade` tem `unique (mes, etapa)`; `gerar_lembrete_mensalidade()` reserva o aviso e cria as notificações na mesma transação.
+- **Quem dispara:** o pg_cron às 09:00 UTC (`bogas-lembretes-mensalidade`) e, de reserva, o dashboard ao abrir (`JS/lembretes.js` → `lembrete_mensalidade_push`). O **push para o telemóvel** sai do dashboard (a Edge Function precisa da sessão de um treinador); a coluna `push_em` garante que só sai uma vez.
+- Para mudar os textos, altera-os na função `gerar_lembrete_mensalidade` e corre a migração outra vez.
+
 ## 3.3 Imagens e cache
 
 - **Fotos da equipa:** em `img/equipa/*.webp` (900 px de largura, qualidade 0,82). Passaram de 19,4 MB para cerca de 540 KB. Para otimizar outras imagens:

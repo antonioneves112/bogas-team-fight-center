@@ -363,6 +363,49 @@ r.ok("Fotos: público NÃO muda a foto de um produto", /permission denied/.test(
 await como("authenticated", TREINADOR, () => q("delete from storage.objects where name = '1/a.webp'"));
 r.ok("Fotos: treinador apaga foto", (await q("select count(*)::int n from storage.objects where name = '1/a.webp'"))[0].n === 0);
 
+// ---------------- AVISOS DE MENSALIDADE (07) ----------------
+await db.exec(sqlDe("07_lembretes_mensalidade.sql"));
+await db.exec(sqlDe("07_lembretes_mensalidade.sql"));
+r.ok("Avisos: migração 07 corre e é idempotente (2x), mesmo sem pg_cron", true);
+await q("update socios set estado = 'Ativo', modalidade = 'Kickboxing', data_inscricao = '2026-01-10' where id in (1, 2)");
+await q("insert into socios (id, nome, email, estado, modalidade, data_inscricao) values (3, 'Carla PT', 'carla@teste.pt', 'Ativo', 'Aulas Particulares', '2026-01-10'), (4, 'Duarte Inativo', 'duarte@teste.pt', 'Inativo', 'Kickboxing', '2026-01-10')");
+await q("delete from socio_congelamentos where socio_id in (1, 2)");
+await q("delete from mensalidades where socio_id in (1, 2) and mes_ano in ('2026-11', '2026-12')");
+await q("insert into mensalidades (socio_id, mes_ano, valor, estado, tipo) values (1, '2026-11', 35, 'Pago', 'Mensalidade')");
+await q("delete from notificacoes");
+const avisos = async (titulo) => (await q("select socio_id from notificacoes where titulo = $1 order by socio_id", [titulo])).map((x) => Number(x.socio_id));
+
+const etapa3 = (await q("select gerar_lembrete_mensalidade('2026-11-03') as e"))[0].e;
+r.ok("Avisos: dia 3 gera o aviso 'Mensalidade por pagar'", etapa3 === 3);
+r.ok("Avisos: só a quem não pagou (Bruno sim; Ana paga, PT e inativo não)", JSON.stringify(await avisos("Mensalidade por pagar")) === "[2]", JSON.stringify(await avisos("Mensalidade por pagar")));
+const textoDia3 = (await q("select mensagem from notificacoes limit 1"))[0].mensagem;
+r.ok("Avisos: texto do dia 3 pede pagamento em dinheiro", textoDia3.startsWith('O estado da tua mensalidade foi atualizado para "Por Pagar"') && textoDia3.includes("em dinheiro"));
+await q("select gerar_lembrete_mensalidade('2026-11-03')");
+await q("select gerar_lembrete_mensalidade('2026-11-05')");
+r.ok("Avisos: o mesmo aviso nunca sai 2x no mês (mesmo dia ou dias 4-7)", (await avisos("Mensalidade por pagar")).length === 1);
+r.ok("Avisos: dia 9 em diante não envia nada", (await q("select gerar_lembrete_mensalidade('2026-11-09') as e"))[0].e === null);
+await q("insert into socio_congelamentos (socio_id, mes_inicio, mes_fim, motivo) values (2, '2026-12', '2026-12', 'Lesão')");
+await q("select gerar_lembrete_mensalidade('2026-12-01')");
+r.ok("Avisos: dia 1 'Novo mês' vai a todos os que não pagaram, menos congelados", JSON.stringify(await avisos("Novo mês de treinos 🥊")) === "[1]", JSON.stringify(await avisos("Novo mês de treinos 🥊")));
+await q("insert into mensalidades (socio_id, mes_ano, valor, estado, tipo) values (1, '2026-12', 35, 'Pago', 'Mensalidade')");
+await q("insert into mensalidades (socio_id, mes_ano, valor, estado, tipo) values (2, '2026-12', 35, 'Pendente', 'Mensalidade')");
+await q("select gerar_lembrete_mensalidade('2026-12-08')");
+const dia8 = (await q("select socio_id, mensagem from notificacoes where titulo like 'Último dia%'"));
+r.ok("Avisos: dia 8 avisa da multa de 20€ (Ana já pagou; Bruno congelado mas com fatura pendente lançada)", dia8.length === 1 && Number(dia8[0].socio_id) === 2 && dia8[0].mensagem.includes("multa de 20€"), JSON.stringify(dia8));
+const erroAnonAviso = await como("anon", null, () => falha("select gerar_lembrete_mensalidade('2027-01-01')"));
+r.ok("Avisos: público NÃO dispara avisos", /permission denied/.test(erroAnonAviso || ""), erroAnonAviso);
+const erroIntrusoAviso = await como("authenticated", INTRUSO, () => falha("select lembrete_mensalidade_push('2027-01-01')"));
+r.ok("Avisos: conta não-treinador NÃO dispara avisos", erroIntrusoAviso?.includes("SEM_PERMISSAO"), erroIntrusoAviso);
+const erroAnonLer = await como("anon", null, () => falha("select * from lembretes_mensalidade"));
+r.ok("Avisos: público NÃO lê o histórico de avisos", /permission denied/.test(erroAnonLer || ""), erroAnonLer);
+const push1 = await como("authenticated", TREINADOR, async () => (await q("select lembrete_mensalidade_push('2027-01-02') as r"))[0].r);
+r.ok("Avisos: dashboard gera o aviso em falta e recebe a lista para o push", push1?.etapa === 1 && JSON.stringify(push1.socios) === "[1,2]", JSON.stringify(push1));
+const push2 = await como("authenticated", TREINADOR, async () => (await q("select lembrete_mensalidade_push('2027-01-02') as r"))[0].r);
+r.ok("Avisos: o push só sai uma vez (2.º treinador não repete)", push2 === null);
+await q("select gerar_lembrete_mensalidade('2027-01-03')");
+const push3 = await como("authenticated", TREINADOR, async () => (await q("select lembrete_mensalidade_push('2027-01-03') as r"))[0].r);
+r.ok("Avisos: aviso criado pelo pg_cron ainda recebe o push quando o treinador abre", push3?.etapa === 3 && push3.socios.length === 2, JSON.stringify(push3));
+
 // ---------------- EMERGÊNCIA ----------------
 await db.exec(sqlDe("99_emergencia_reverter_fase2.sql"));
 r.ok("Script de emergência corre sem erros", true);
