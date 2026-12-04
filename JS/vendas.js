@@ -101,7 +101,14 @@ function ordenarVariantes(a, b) {
 
 const stockTotal = (p) => p.produto_variantes.reduce((s, v) => s + v.stock, 0);
 const varianteBaixa = (p, v) => v.stock <= p.stock_minimo;
-const produtoComStockBaixo = (p) => p.ativo && p.produto_variantes.some((v) => varianteBaixa(p, v));
+const mesmoNome = (a, b) => a.nome.trim().toLocaleLowerCase("pt") === b.nome.trim().toLocaleLowerCase("pt");
+// Lote antigo: esgotado e já há outro produto ativo com o mesmo nome e com stock
+// (o dono cria um produto novo quando o preço de compra muda). Lembra-se de o arquivar.
+const loteParaArquivar = (p) =>
+  p.ativo && stockTotal(p) === 0 && produtos.some((o) => o.id !== p.id && o.ativo && mesmoNome(o, p) && stockTotal(o) > 0);
+// Um lote antigo esgotado não é "stock baixo": o stock está no lote novo.
+const produtoComStockBaixo = (p) =>
+  p.ativo && !loteParaArquivar(p) && p.produto_variantes.some((v) => varianteBaixa(p, v));
 
 // ---------------------------------------------------------------------------
 // CARREGAR DADOS
@@ -191,6 +198,13 @@ function renderizarResumo() {
   $("vendasPorCobrar").textContent = euros(porCobrar);
   $("vendasStockBaixo").textContent = String(stockBaixo);
   $("cartaoStockBaixo").classList.toggle("tem-alerta", stockBaixo > 0);
+
+  const lotes = produtos.filter(loteParaArquivar).length;
+  mostrar($("avisoLotesEsgotados"), lotes > 0);
+  $("avisoLotesTexto").textContent =
+    lotes === 1
+      ? "1 produto esgotado já tem um lote novo com o mesmo nome. Arquiva-o para não aparecer nas vendas."
+      : `${lotes} produtos esgotados já têm um lote novo com o mesmo nome. Arquiva-os para não aparecerem nas vendas.`;
 }
 
 function resumoArtigos(venda) {
@@ -280,7 +294,7 @@ function renderizarProdutos() {
       const dicaStock = esgotados.length && comStock.length ? ` title="Esgotado: ${e(esgotados.join(", "))}"` : "";
       return `
       <tr class="${p.ativo ? "" : "produto-arquivado"}">
-        <td data-label="Produto">${urlFoto(p) ? `<button type="button" class="produto-miniatura" data-foto="${e(p.id)}" title="Ver foto"><img src="${e(urlFoto(p))}" alt="" loading="lazy"></button>` : ""}<strong>${e(p.nome)}</strong>${p.ativo ? "" : " <span class='badge badge-inativo'>Arquivado</span>"}</td>
+        <td data-label="Produto">${urlFoto(p) ? `<button type="button" class="produto-miniatura" data-foto="${e(p.id)}" title="Ver foto"><img src="${e(urlFoto(p))}" alt="" loading="lazy"></button>` : ""}<strong>${e(p.nome)}</strong>${p.ativo ? "" : " <span class='badge badge-inativo'>Arquivado</span>"}${loteParaArquivar(p) ? `<button type="button" class="aviso-arquivar btn-arquivar-produto" data-id="${e(p.id)}" title="Esgotado e já tens outro lote com este nome"><i class='bx bx-archive-in'></i> Lote esgotado · Arquivar</button>` : ""}</td>
         <td data-label="Categoria">${e(p.categoria)}</td>
         <td data-label="Compra">${euros(compra)}</td>
         <td data-label="Venda">${euros(venda)}</td>
@@ -938,6 +952,9 @@ export function initVendasEvents() {
     if (receber) abrirPagar(venda);
     if (anular) abrirAnular(venda);
   });
+  $("btnVerLotesEsgotados").addEventListener("click", () =>
+    document.querySelector('.vendas-subtab[data-painel="painelProdutos"]').click(),
+  );
   $("tabelaProdutos").addEventListener("click", (ev) => {
     const miniatura = ev.target.closest(".produto-miniatura");
     if (miniatura) return abrirFotoGrande(produtoPorId(miniatura.dataset.foto));

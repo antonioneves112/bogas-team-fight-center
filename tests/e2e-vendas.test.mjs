@@ -297,6 +297,31 @@ try {
     await c5.close();
   }
 
+  // ---------- Lote antigo esgotado com outro produto do mesmo nome: lembrar de arquivar ----------
+  {
+    const m = novoMock();
+    // Lote antigo (preço de compra diferente), já sem stock; o lote novo é o 500 (stock 5).
+    m.tabelas.produtos.push({ id: 600, nome: "ligaduras ", categoria: "Ligaduras", preco_compra: 2.5, preco_venda: 8, stock_minimo: 2, ativo: true, foto_path: null });
+    m.tabelas.produto_variantes.push({ id: 610, produto_id: 600, nome: "Único", stock: 0 });
+    const { contexto: c6, registo: reg6, p: p6 } = await abrirDashboard(m);
+    await clicar(p6, "#btnAbrirVendas");
+    await espera(800);
+    r.ok("Lote antigo esgotado: aparece o aviso para arquivar", (await visivel(p6, "avisoLotesEsgotados")) && (await p6.textContent("#avisoLotesTexto")).startsWith("1 produto"));
+    r.ok("Lote antigo esgotado não conta como 'stock baixo'", (await p6.textContent("#vendasStockBaixo")).trim() === "0");
+    await clicar(p6, "#btnVerLotesEsgotados");
+    r.ok("'Ver' abre o separador Produtos e stock", await visivel(p6, "painelProdutos"));
+    r.ok(
+      "Só o lote esgotado tem o botão 'Arquivar' (o lote com stock não)",
+      (await p6.evaluate(() => document.querySelectorAll("#tabelaProdutos .aviso-arquivar").length)) === 1 &&
+        (await p6.evaluate(() => !!document.querySelector('#tabelaProdutos .aviso-arquivar[data-id="600"]'))),
+    );
+    await clicar(p6, '#tabelaProdutos .aviso-arquivar[data-id="600"]');
+    await espera(800);
+    r.ok("Arquivar o lote antigo tira o aviso", m.tabelas.produtos.find((x) => x.id === 600).ativo === false && !(await visivel(p6, "avisoLotesEsgotados")));
+    r.ok("Lotes: sem erros de JavaScript", reg6.erros.length === 0, reg6.erros.join(" | "));
+    await c6.close();
+  }
+
   // ---------- BD sem a migração 06 (fotos): vendas funcionam, sem campo de foto ----------
   {
     const m = novoMock();

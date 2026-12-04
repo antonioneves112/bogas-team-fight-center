@@ -745,3 +745,63 @@
     padding: 0 12px !important;
   }
 }
+
+/* Aviso de lotes antigos esgotados (há outro produto com o mesmo nome e com stock) */
+.vendas-aviso-lotes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(245, 176, 65, 0.4);
+  background: rgba(245, 176, 65, 0.1);
+  color: #f5b041;
+}
+
+.vendas-aviso-lotes > i {
+  font-size: 1.3rem;
+  flex-shrink: 0;
+}
+
+.vendas-aviso-lotes p {
+  flex: 1;
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.vendas-aviso-lotes .btn-tatico {
+  flex-shrink: 0;
+}
+
+#tabelaProdutos button.aviso-arquivar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 3px 10px;
+  border-radius: 20px;
+  border: 1px solid rgba(245, 176, 65, 0.45);
+  background: rgba(245, 176, 65, 0.12);
+  color: #f5b041;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#tabelaProdutos button.aviso-arquivar:hover {
+  background: rgba(245, 176, 65, 0.25);
+}
+
+@media (min-width: 768px) {
+  .vendas-aviso-lotes p {
+    font-size: 0.875rem;
+  }
+
+  #tabelaProdutos button.aviso-arquivar {
+    display: flex;
+    width: fit-content;
+  }
+}
