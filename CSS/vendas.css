@@ -719,3 +719,29 @@
     height: 80px;
   }
 }
+
+/* Botão "+ Stock" na linha do produto: com texto, para se ver que é ali que se repõe
+   stock de um produto existente (as regras .btn-acao usam !important). */
+.acoes-linha .btn-acao.btn-mais-stock {
+  width: auto !important;
+  padding: 0 10px !important;
+  gap: 2px;
+  border-radius: 999px !important;
+  border: 1px solid rgba(46, 204, 113, 0.45) !important;
+  color: #2ecc71 !important;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.acoes-linha .btn-acao.btn-mais-stock:hover {
+  color: #fff !important;
+  background: rgba(46, 204, 113, 0.18) !important;
+}
+
+@media (min-width: 768px) {
+  .acoes-linha .btn-acao.btn-mais-stock {
+    font-size: 0.8rem;
+    padding: 0 12px !important;
+  }
+}

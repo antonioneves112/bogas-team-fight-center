@@ -289,7 +289,7 @@ function renderizarProdutos() {
         <td data-label="Ações">
           <div class="acoes-linha">
             <button class="btn-acao btn-edit btn-editar-produto" data-id="${e(p.id)}" title="Editar produto"><i class='bx bx-edit'></i></button>
-            <button class="btn-acao btn-edit btn-stock-produto" data-id="${e(p.id)}" title="Entrada / ajuste de stock"><i class='bx bx-transfer-alt'></i></button>
+            <button class="btn-acao btn-edit btn-stock-produto btn-mais-stock" data-id="${e(p.id)}" title="Adicionar stock (chegou material) ou ajustar"><i class='bx bx-plus'></i><span>Stock</span></button>
             <button class="btn-acao btn-delete btn-arquivar-produto" data-id="${e(p.id)}" title="${p.ativo ? "Arquivar (deixa de aparecer nas vendas)" : "Reativar"}"><i class='bx ${p.ativo ? "bx-archive-in" : "bx-archive-out"}'></i></button>
           </div>
         </td>

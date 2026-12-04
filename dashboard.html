@@ -1282,13 +1282,13 @@
     <div id="modalStock" class="modal-overlay hidden modal-z-index">
         <div class="modal-content glass-panel">
             <div class="modal-header">
-                <h3><i class='bx bx-transfer-alt'></i> Stock: <span id="stockProdutoNome"></span></h3>
+                <h3><i class='bx bx-plus-circle'></i> Adicionar stock: <span id="stockProdutoNome"></span></h3>
                 <button type="button" id="btnFecharStock" class="btn-fechar"><i class='bx bx-x'></i></button>
             </div>
 
             <form id="formStock" class="dash-form">
                 <div class="form-group">
-                    <label for="stockVariante">Variante</label>
+                    <label for="stockVariante">Tamanho / variante</label>
                     <select id="stockVariante" required></select>
                 </div>
                 <div class="form-row">
@@ -1301,12 +1301,12 @@
                     </div>
                     <div class="form-group">
                         <label for="stockQuantidade">Quantidade</label>
-                        <input type="number" id="stockQuantidade" step="1" required>
+                        <input type="number" id="stockQuantidade" step="1" inputmode="numeric" placeholder="Ex.: 5" required>
                     </div>
                 </div>
-                <p class="vendas-nota">No ajuste usa números negativos para tirar (ex.: -1 = artigo danificado).</p>
+                <p class="vendas-nota">Chegou material ao mesmo preço? Escolhe o tamanho e a quantidade: soma ao stock atual. No ajuste usa números negativos para tirar (ex.: -1 = artigo danificado).</p>
                 <button type="submit" id="btnGuardarStock" class="btn-tatico btn-full-width">
-                    Atualizar Stock <i class='bx bx-check'></i>
+                    Guardar no stock <i class='bx bx-check'></i>
                 </button>
             </form>
 

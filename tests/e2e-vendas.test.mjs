@@ -179,6 +179,7 @@ try {
 
   // ---------- Stock: entrada ----------
   await clicar(p, '.vendas-subtab[data-painel="painelProdutos"]');
+  r.ok("Botão '+ Stock' visível com texto na linha do produto", (await p.evaluate((id) => document.querySelector(`.btn-mais-stock[data-id="${id}"]`)?.innerText.trim(), luvasId)) === "Stock");
   await clicar(p, `.btn-stock-produto[data-id="${luvasId}"]`);
   await espera(500);
   await definir(p, "stockVariante", String(mock.tabelas.produto_variantes.find((v) => v.produto_id === luvasId && v.nome === "14oz").id));
