@@ -264,6 +264,26 @@ try {
     const inserts = mock.pedidos.filter((x) => x.nome === "mensalidades" && x.metodo === "POST" && x.corpo?.[0]?.valor === 35);
     r.ok("Dashboard: dois toques em 'Guardar pagamento' criam 1 só registo (antes 2)", inserts.length === 1, `${inserts.length} inserts`);
 
+    // Custos de manutenção: o campo "Motivo" só aparece nesse tipo e vai para a BD
+    await clicar(p, "#btnAddPagamento");
+    await espera(500);
+    const motivoEscondidoAoAbrir = await p.evaluate(() => document.getElementById("grupoPagamentoMotivo").classList.contains("hidden"));
+    await p.evaluate(() => {
+      document.getElementById("pagamentoSocioId").value = "2";
+      document.getElementById("pagamentoSocioSearch").value = "Outro";
+    });
+    await definir(p, "pagamentoTipo", "Custos de Manutenção");
+    const estadoManut = await p.evaluate(() => ({
+      visivel: !document.getElementById("grupoPagamentoMotivo").classList.contains("hidden"),
+      valor: document.getElementById("pagamentoValor").value,
+    }));
+    r.ok("Dashboard: 'Custos de Manutenção' mostra o Motivo e põe 15€ (escondido nos outros tipos)", motivoEscondidoAoAbrir && estadoManut.visivel && estadoManut.valor === "15", JSON.stringify(estadoManut));
+    await definir(p, "pagamentoMotivo", "Férias");
+    await submeter(p, "formNovoPagamento");
+    await espera(1000);
+    const insertManut = mock.pedidos.find((x) => x.nome === "mensalidades" && x.metodo === "POST" && x.corpo?.[0]?.tipo === "Custos de Manutenção");
+    r.ok("Dashboard: pagamento de manutenção grava o motivo", insertManut?.corpo?.[0]?.motivo === "Férias", JSON.stringify(insertManut?.corpo));
+
     // Exportar PDF: o jsPDF é descarregado só agora
     await clicar(p, '.tab-btn[data-target="view-socios"]');
     const download = p.waitForEvent("download", { timeout: 15000 }).catch(() => null);

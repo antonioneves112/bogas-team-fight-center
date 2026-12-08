@@ -140,6 +140,7 @@ Lê esta skill toda antes de alterar código. Quando perguntarem "o que fizemos?
 - **Cobre o mês como a mensalidade:** usa `ehFaturaMensal(tipo)` e `TIPO_MANUTENCAO` de `JS/helpers.js`, nunca uma lista de tipos à mão. Dashboard mostra "MANUTENÇÃO"; portal mostra "Manut." no histórico.
 - Estatísticas: conta como receita e cobre o mês, mas fica fora da média das mensalidades (os 15€ baixariam a estimativa).
 - BD: `_socios_mensalidade_por_pagar` aceita o tipo, por isso não recebe avisos automáticos. **Correr a 09 antes de publicar.**
+- **Motivo (2026-12-08, migração `10_motivo_manutencao.sql`):** coluna `mensalidades.motivo` (máx. 60 caracteres). No modal só aparece com o tipo manutenção (`#grupoPagamentoMotivo`: Lesão, Férias, Doença, Trabalho/Estudos, Outro); nos outros tipos grava-se `null`. Aparece na tabela de mensalidades ("Custos de Manutenção · Lesão") e no título do selo "MANUTENÇÃO" do dashboard. As leituras usam `select("*")` para não partirem sem a 10; se a 10 não correu, `gravarMensalidade` grava o pagamento sem o motivo e avisa.
 
 ## 3.3 Imagens e cache
 

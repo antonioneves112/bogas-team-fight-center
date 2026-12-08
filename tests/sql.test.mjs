@@ -417,6 +417,18 @@ await q("update mensalidades set estado = 'Pendente' where socio_id = 2 and mes_
 const porPagarFev2 = (await q("select * from _socios_mensalidade_por_pagar('2027-02') as id")).map((x) => Number(x.id));
 r.ok("Manutenção: lançada como pendente conta como por pagar", porPagarFev2.includes(2));
 
+// ---------------- MOTIVO DA MANUTENÇÃO (10) ----------------
+await db.exec(sqlDe("10_motivo_manutencao.sql"));
+await db.exec(sqlDe("10_motivo_manutencao.sql"));
+await q("update mensalidades set motivo = 'Lesão' where socio_id = 2 and mes_ano = '2027-02'");
+const motivoLido = (await q("select motivo from mensalidades where socio_id = 2 and mes_ano = '2027-02'"))[0]?.motivo;
+r.ok("Motivo: migração 10 idempotente (2x) e guarda o motivo da manutenção", motivoLido === "Lesão", motivoLido);
+let motivoLongoRecusado = false;
+try { await q(`update mensalidades set motivo = '${"x".repeat(61)}' where socio_id = 2 and mes_ano = '2027-02'`); } catch { motivoLongoRecusado = true; }
+r.ok("Motivo: texto com mais de 60 caracteres é recusado", motivoLongoRecusado);
+const anonMotivo = await como("anon", null, async () => { try { return await q("select motivo from mensalidades"); } catch { return []; } });
+r.ok("Motivo: sem login não se lê", anonMotivo.length === 0);
+
 // ---------------- PUSH AUTOMÁTICO (08) ----------------
 await db.exec("do $$ begin if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin bypassrls; end if; end $$;");
 await db.exec(sqlDe("08_push_automatico.sql"));

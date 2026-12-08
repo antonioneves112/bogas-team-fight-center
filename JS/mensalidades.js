@@ -65,7 +65,7 @@ export function renderizarTabelaMensalidades(lista, manterPagina = false) {
     tr.innerHTML = `
       <td data-label="${labelTempo}" class="${classeNeon}">${displayTempo}</td>
       <td data-label="Sócio" class="${classeNeon} celula-nome">${e(formatarNomeCurto(m.socios?.nome))}</td>
-      <td data-label="Tipo" class="${classeNeon}">${e(m.tipo || "Mensalidade")}</td>
+      <td data-label="Tipo" class="${classeNeon}">${e(m.tipo || "Mensalidade")}${m.tipo === TIPO_MANUTENCAO && m.motivo ? ` · ${e(m.motivo)}` : ""}</td>
       <td data-label="Modalidade" class="${classeNeon}">${e(m.socios?.modalidade || "N/A")}</td>
       <td data-label="Valor" class="${classeNeon}">${e(m.valor)}€</td>
       <td data-label="Estado"><span class="badge ${badgeClass}">${e(m.estado)}</span></td>
@@ -109,7 +109,8 @@ export async function carregarMensalidades() {
   const { data: mensalidades, error } = await supabase
     .from("mensalidades")
     .select(
-      `id, mes_ano, valor, estado, tipo, socio_id, dia_aula, hora_aula, socios ( nome, modalidade, telemovel, data_inscricao, estado )`,
+      // "*" e não a lista de colunas: assim o "motivo" (migração 10) vem quando existe e não parte quando não existe.
+      `*, socios ( nome, modalidade, telemovel, data_inscricao, estado )`,
     )
     .eq("mes_ano", filtroMes.value);
 
@@ -191,6 +192,34 @@ export async function prepararSelectSocios() {
   }
 }
 
+// Mostra o "Motivo" só quando o tipo é Custos de Manutenção.
+function atualizarCampoMotivo() {
+  const eManutencao = document.getElementById("pagamentoTipo")?.value === TIPO_MANUTENCAO;
+  document.getElementById("grupoPagamentoMotivo")?.classList.toggle("hidden", !eManutencao);
+}
+
+// Coluna "motivo" ainda não existe (migração 10 por correr): PostgREST responde PGRST204, Postgres 42703.
+const faltaColunaMotivo = (err) =>
+  (err?.code === "PGRST204" || err?.code === "42703") && /motivo/.test(err?.message || "");
+
+async function gravarMensalidade(dados, idEdicao) {
+  const pedido = (d) =>
+    idEdicao
+      ? supabase.from("mensalidades").update(d).eq("id", idEdicao)
+      : supabase.from("mensalidades").insert([d]);
+  try {
+    await db(pedido(dados));
+  } catch (err) {
+    if (!faltaColunaMotivo(err)) throw err;
+    // Sem a migração 10 grava-se o pagamento na mesma; só o motivo fica de fora.
+    const { motivo, ...semMotivo } = dados;
+    await db(pedido(semMotivo));
+    if (motivo) {
+      mostrarAviso("Atenção", "Pagamento gravado sem o motivo: falta correr a migração 10 no Supabase.", "erro");
+    }
+  }
+}
+
 export function initMensalidadesEvents() {
   const modalPagamento = document.getElementById("modalPagamento");
   const formNovoPagamento = document.getElementById("formNovoPagamento");
@@ -236,6 +265,8 @@ export function initMensalidadesEvents() {
           document.getElementById("pagamentoEstado").value = m.estado;
           document.getElementById("pagamentoTipo").value =
             m.tipo || "Mensalidade";
+          document.getElementById("pagamentoMotivo").value = m.motivo || "Lesão";
+          atualizarCampoMotivo();
           tituloModalPagamento.innerHTML =
             "<i class='bx bx-edit'></i> Editar Pagamento";
           modalPagamento.classList.remove("hidden");
@@ -281,6 +312,7 @@ export function initMensalidadesEvents() {
     if (e.target.value === TIPO_MANUTENCAO) {
       document.getElementById("pagamentoValor").value = VALOR_MANUTENCAO;
     }
+    atualizarCampoMotivo();
   });
 
   inputSearch?.addEventListener("input", (e) => {
@@ -301,6 +333,7 @@ export function initMensalidadesEvents() {
       ).value;
       tituloModalPagamento.innerHTML =
         "<i class='bx bx-euro'></i> Registar Pagamento";
+      atualizarCampoMotivo();
       await prepararSelectSocios();
       modalPagamento.classList.remove("hidden");
     });
@@ -327,6 +360,10 @@ export function initMensalidadesEvents() {
       estado: document.getElementById("pagamentoEstado").value,
       tipo: document.getElementById("pagamentoTipo").value,
     };
+    // O motivo só faz sentido na manutenção; nos outros tipos limpa-se (ex.: edição que muda de tipo).
+    dados.motivo = dados.tipo === TIPO_MANUTENCAO
+      ? document.getElementById("pagamentoMotivo").value
+      : null;
     if (isNaN(dados.valor)) {
       mostrarAviso("Atenção", "Indica um valor válido.", "erro");
       return;
@@ -338,16 +375,7 @@ export function initMensalidadesEvents() {
     if (btnGuardar) btnGuardar.disabled = true;
 
     try {
-      if (isEdicao) {
-        await db(
-          supabase
-            .from("mensalidades")
-            .update(dados)
-            .eq("id", state.idMensalidadeEmEdicao),
-        );
-      } else {
-        await db(supabase.from("mensalidades").insert([dados]));
-      }
+      await gravarMensalidade(dados, isEdicao ? state.idMensalidadeEmEdicao : null);
 
       if (dados.estado === "Pago") {
         await db(

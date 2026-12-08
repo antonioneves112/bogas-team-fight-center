@@ -33,7 +33,7 @@ export async function carregarGuerreiros() {
     supabase.from("socios").select("*").eq("treinador", state.treinadorAtual),
     supabase
       .from("mensalidades")
-      .select("socio_id, estado, tipo")
+      .select("*") // inclui o "motivo" da manutenção quando a migração 10 já correu
       .eq("mes_ano", mesAtual),
     supabase
       .from("aulas_particulares")
@@ -282,7 +282,9 @@ export function renderizarTabelaSocios(
           textoMensalidade = isParceria ? "REGULARIZADO" : "PAGO";
           if (faturaMensalidade.tipo === TIPO_MANUTENCAO) {
             textoMensalidade = "MANUTENÇÃO";
-            tituloMensalidade = "Não treina este mês: pagou os custos de manutenção";
+            tituloMensalidade = faturaMensalidade.motivo
+              ? `Não treina este mês (${faturaMensalidade.motivo}): pagou os custos de manutenção`
+              : "Não treina este mês: pagou os custos de manutenção";
           }
         }
       }
