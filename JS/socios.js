@@ -1,7 +1,7 @@
 /* JS/socios.js - GESTÃO DE SÓCIOS (Parcerias como Obrigação Mensal) */
 import { supabase } from "./supabase.js";
 import { state } from "./state.js";
-import { formatarNomeCurto, escapeHTML, MESES_PT, mesLocalISO, dataLocalISO, ehSocioPT } from "./helpers.js";
+import { formatarNomeCurto, escapeHTML, MESES_PT, mesLocalISO, dataLocalISO, ehSocioPT, ehFaturaMensal, TIPO_MANUTENCAO } from "./helpers.js";
 import { abrirModalEliminarSocio } from "./main.js";
 import { mostrarAviso } from "./toast.js";
 import { WEBHOOK_MAKE_URL, LINK_INSTALAR_APP } from "./config.js";
@@ -81,7 +81,7 @@ export async function carregarGuerreiros() {
       );
 
     const faturasMensais = state.faturasMesAtual.filter(
-      (m) => !m.tipo || m.tipo === "Mensalidade" || m.tipo === "Rendimento",
+      (m) => ehFaturaMensal(m.tipo),
     );
     const todosIdsFaturados = state.faturasMesAtual.map((m) => m.socio_id);
 
@@ -204,7 +204,7 @@ export function renderizarTabelaSocios(
       (m) => m.socio_id === s.id,
     );
     const faturaMensalidade = faturasDoSocio.find(
-      (m) => !m.tipo || m.tipo === "Mensalidade" || m.tipo === "Rendimento",
+      (m) => ehFaturaMensal(m.tipo),
     );
     const aulasPendentes = faturasDoSocio.filter(
       (m) => m.tipo === "Aula Particular" && m.estado === "Pendente",
@@ -280,6 +280,10 @@ export function renderizarTabelaSocios(
         } else {
           badgeMensalidade = "badge-pago";
           textoMensalidade = isParceria ? "REGULARIZADO" : "PAGO";
+          if (faturaMensalidade.tipo === TIPO_MANUTENCAO) {
+            textoMensalidade = "MANUTENÇÃO";
+            tituloMensalidade = "Não treina este mês: pagou os custos de manutenção";
+          }
         }
       }
     }

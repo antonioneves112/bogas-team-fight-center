@@ -73,6 +73,10 @@ r.ok("Previsão: sócio congelado no mês não entra no estimado (2 → 1 sócio
 const pCongeladoAntes = previsaoDoMes("2026-02", { ...dados, congelamentos: [{ socio_id: 4, mes_inicio: "2025-11", mes_fim: "2026-01" }] }, new Date(2026, 1, 14));
 r.ok("Previsão: congelamento que acabou no mês anterior já não conta (volta a pagar)", pCongeladoAntes.semFatura === 2);
 
+// Custos de manutenção (15€): o sócio 4 não treina mas paga. Cobre o mês e não baixa a média.
+const pManut = previsaoDoMes("2026-02", { ...dados, mensalidades: [...dados.mensalidades, { socio_id: 4, mes_ano: "2026-02", valor: 15, estado: "Pago", tipo: "Custos de Manutenção" }] }, new Date(2026, 1, 14));
+r.ok("Previsão: manutenção paga cobre o mês (1 sem fatura), entra no recebido e não mexe na média", pManut.semFatura === 1 && pManut.recebido === 100 && pManut.mensalidadeMedia === 37.5, JSON.stringify(pManut));
+
 const fechado = previsaoDoMes("2026-01", dados, new Date(2026, 1, 14));
 r.ok("Mês fechado: sem estimativas, só recebido e por receber", fechado.estado === "fechado" && fechado.estimado === 0 && fechado.vendasPrevistas === 0 && fechado.recebido === 80);
 r.ok("Mês futuro identificado", previsaoDoMes("2026-03", dados, new Date(2026, 1, 14)).estado === "futuro");

@@ -125,3 +125,13 @@ export function mostrar(el, visivel = true) {
 export function ehSocioPT(modalidade) {
   return modalidade === "Aulas Particulares" || modalidade === "Aula Particular";
 }
+
+// "Custos de Manutenção": o atleta não treina nesse mês mas paga 15€ para manter o lugar.
+// Cobre o mês tal como a mensalidade (deixa de estar pendente).
+export const TIPO_MANUTENCAO = "Custos de Manutenção";
+export const VALOR_MANUTENCAO = 15;
+
+// Faturas que pagam o mês do sócio (não são aulas particulares).
+export function ehFaturaMensal(tipo) {
+  return !tipo || tipo === "Mensalidade" || tipo === "Rendimento" || tipo === TIPO_MANUTENCAO;
+}

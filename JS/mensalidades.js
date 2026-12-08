@@ -1,7 +1,7 @@
 /* JS/mensalidades.js - GESTÃO DE MENSALIDADES (Versão Final c/ Ordem Descendente) */
 import { supabase, db } from "./supabase.js";
 import { state } from "./state.js";
-import { formatarNomeCurto, extrairPreco, escapeHTML, MESES_PT } from "./helpers.js";
+import { formatarNomeCurto, extrairPreco, escapeHTML, MESES_PT, TIPO_MANUTENCAO, VALOR_MANUTENCAO } from "./helpers.js";
 import { carregarGuerreiros } from "./socios.js";
 import { mostrarAviso } from "./toast.js";
 import { WEBHOOK_MAKE_URL } from "./config.js";
@@ -275,6 +275,13 @@ export function initMensalidadesEvents() {
         btn.disabled = false;
       }
     });
+
+  // Custos de manutenção: o atleta não treina este mês mas paga o valor fixo.
+  document.getElementById("pagamentoTipo")?.addEventListener("change", (e) => {
+    if (e.target.value === TIPO_MANUTENCAO) {
+      document.getElementById("pagamentoValor").value = VALOR_MANUTENCAO;
+    }
+  });
 
   inputSearch?.addEventListener("input", (e) => {
     const opt = Array.from(

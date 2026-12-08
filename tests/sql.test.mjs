@@ -406,6 +406,17 @@ await q("select gerar_lembrete_mensalidade('2027-01-03')");
 const push3 = await como("authenticated", TREINADOR, async () => (await q("select lembrete_mensalidade_push('2027-01-03') as r"))[0].r);
 r.ok("Avisos: aviso criado pelo pg_cron ainda recebe o push quando o treinador abre", push3?.etapa === 3 && push3.socios.length === 2, JSON.stringify(push3));
 
+// ---------------- CUSTOS DE MANUTENÇÃO (09) ----------------
+await db.exec(sqlDe("09_custos_manutencao.sql"));
+await db.exec(sqlDe("09_custos_manutencao.sql"));
+await q("delete from mensalidades where socio_id in (1, 2) and mes_ano = '2027-02'");
+await q("insert into mensalidades (socio_id, mes_ano, valor, estado, tipo) values (2, '2027-02', 15, 'Pago', 'Custos de Manutenção')");
+const porPagarFev = (await q("select * from _socios_mensalidade_por_pagar('2027-02') as id order by 1")).map((x) => Number(x.id));
+r.ok("Manutenção: 15€ pagos cobrem o mês (Bruno não recebe aviso; Ana sim)", porPagarFev.includes(1) && !porPagarFev.includes(2), JSON.stringify(porPagarFev));
+await q("update mensalidades set estado = 'Pendente' where socio_id = 2 and mes_ano = '2027-02'");
+const porPagarFev2 = (await q("select * from _socios_mensalidade_por_pagar('2027-02') as id")).map((x) => Number(x.id));
+r.ok("Manutenção: lançada como pendente conta como por pagar", porPagarFev2.includes(2));
+
 // ---------------- PUSH AUTOMÁTICO (08) ----------------
 await db.exec("do $$ begin if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin bypassrls; end if; end $$;");
 await db.exec(sqlDe("08_push_automatico.sql"));

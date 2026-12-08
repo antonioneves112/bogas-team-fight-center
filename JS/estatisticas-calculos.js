@@ -34,7 +34,8 @@ export function diasNoMes(mes) {
 const mesDe = (data) => (data ? String(data).slice(0, 7) : null);
 // Nas estatísticas as vendas de material contam só pelo LUCRO (venda − custo), nunca pelo valor vendido.
 const lucroDe = (v) => paraNumero(v.total) - paraNumero(v.custo_total);
-const ehMensalidade = (tipo) => !tipo || tipo === "Mensalidade" || tipo === "Rendimento";
+// Paga o mês: mensalidade, rendimento ou custos de manutenção (atleta que não treina mas paga 15€).
+const ehMensalidade = (tipo) => !tipo || tipo === "Mensalidade" || tipo === "Rendimento" || tipo === "Custos de Manutenção";
 const ehSoAulasParticulares = (modalidade) => modalidade === "Aulas Particulares" || modalidade === "Aula Particular";
 
 /**
@@ -109,7 +110,7 @@ export function previsaoDoMes(mes, { mensalidades = [], vendas = [], socios = []
   // Mensalidade média: mensalidades (não aulas) dos últimos 3 meses + este, com valor > 0.
   const janela = new Set(ultimosMeses(mes, 4));
   const valoresMensalidade = mensalidades
-    .filter((m) => janela.has(m.mes_ano) && ehMensalidade(m.tipo) && m.tipo !== "Rendimento")
+    .filter((m) => janela.has(m.mes_ano) && ehMensalidade(m.tipo) && m.tipo !== "Rendimento" && m.tipo !== "Custos de Manutenção")
     .map((m) => paraNumero(m.valor))
     .filter((v) => v > 0);
   const mensalidadeMedia = valoresMensalidade.length

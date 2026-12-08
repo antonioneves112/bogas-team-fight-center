@@ -22,6 +22,8 @@ import {
   urlB64ToUint8Array,
   mostrar,
   ehSocioPT,
+  ehFaturaMensal,
+  TIPO_MANUTENCAO,
 } from "./helpers.js";
 
 let atletaLogadoObj = null;
@@ -220,7 +222,7 @@ function renderizarPortal(resumo) {
   // ---- Estado da mensalidade (mesma regra de negócio de antes) ----
   const hoje = new Date();
   const faturaMensalidade = (resumo.faturas_mes || []).find(
-    (p) => !p.tipo || p.tipo === "Mensalidade" || p.tipo === "Rendimento",
+    (p) => ehFaturaMensal(p.tipo),
   );
   const isPTOnly = ehSocioPT(socio.modalidade);
   const isParceria =
@@ -611,7 +613,7 @@ document.addEventListener("DOMContentLoaded", () => {
               return `
           <tr class="${estado === "Pendente" ? "linha-pendente-alerta" : ""}">
             <td>${escapeHTML(dataDisplay)}</td>
-            <td class="font-semibold">${eAula ? "PT" : "Mensal"}</td>
+            <td class="font-semibold">${eAula ? "PT" : p.tipo === TIPO_MANUTENCAO ? "Manut." : "Mensal"}</td>
             <td class="font-bold">${escapeHTML(p.valor)} €</td>
             <td><span class="status-badge ${escapeHTML(estado.toLowerCase())}">${escapeHTML(estado.toUpperCase())}</span></td>
           </tr>`;

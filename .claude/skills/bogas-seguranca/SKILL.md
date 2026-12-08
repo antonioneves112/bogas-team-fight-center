@@ -134,6 +134,13 @@ Lê esta skill toda antes de alterar código. Quando perguntarem "o que fizemos?
 - **Quem dispara:** o pg_cron às 09:00 UTC (`bogas-lembretes-mensalidade`) e, de reserva, o dashboard ao abrir (`JS/lembretes.js` → `lembrete_mensalidade_push`). O **push para o telemóvel** sai do dashboard (a Edge Function precisa da sessão de um treinador); a coluna `push_em` garante que só sai uma vez.
 - Para mudar os textos, altera-os na função `gerar_lembrete_mensalidade` e corre a migração outra vez.
 
+## 3.2.4 Custos de Manutenção (2026-12-08, migração `09_custos_manutencao.sql`)
+
+- Tipo de fatura **"Custos de Manutenção"** (atleta que não treina nesse mês mas paga 15€). Ao escolher no modal de pagamento, o valor passa a 15€ (editável).
+- **Cobre o mês como a mensalidade:** usa `ehFaturaMensal(tipo)` e `TIPO_MANUTENCAO` de `JS/helpers.js`, nunca uma lista de tipos à mão. Dashboard mostra "MANUTENÇÃO"; portal mostra "Manut." no histórico.
+- Estatísticas: conta como receita e cobre o mês, mas fica fora da média das mensalidades (os 15€ baixariam a estimativa).
+- BD: `_socios_mensalidade_por_pagar` aceita o tipo, por isso não recebe avisos automáticos. **Correr a 09 antes de publicar.**
+
 ## 3.3 Imagens e cache
 
 - **Fotos da equipa:** em `img/equipa/*.webp` (900 px de largura, qualidade 0,82). Passaram de 19,4 MB para cerca de 540 KB. Para otimizar outras imagens:
