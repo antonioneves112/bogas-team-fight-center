@@ -8,7 +8,7 @@ import { WEBHOOK_MAKE_URL } from "./config.js";
 
 // 🥊 VARIÁVEIS DE CONTROLO DE PAGINAÇÃO
 let paginaAtualMens = 1;
-const ITENS_POR_PAGINA_MENS = 10;
+const ITENS_POR_PAGINA_MENS = 40;
 
 export function renderizarTabelaMensalidades(lista, manterPagina = false) {
   const tabelaMensalidades = document.getElementById("tabelaMensalidades");
@@ -82,8 +82,8 @@ export function renderizarTabelaMensalidades(lista, manterPagina = false) {
     const trMore = document.createElement("tr");
     trMore.innerHTML = `
       <td colspan="7">
-        <button class="btn-tatico btn-small btn-carregar-mais-mens">
-          Carregar mais <i class='bx bx-chevron-down bx-fade-down'></i>
+        <button class="btn-tatico btn-small btn-carregar-mais-mens" aria-label="Carregar mais" title="Carregar mais">
+          <i class='bx bx-chevron-down bx-fade-down'></i>
         </button>
       </td>`;
     fragment.appendChild(trMore);

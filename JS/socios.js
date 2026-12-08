@@ -8,7 +8,7 @@ import { WEBHOOK_MAKE_URL, LINK_INSTALAR_APP } from "./config.js";
 import { abrirModalCongelar } from "./congelamentos.js";
 
 let paginaAtualAtivos = 1;
-const ITENS_POR_PAGINA = 10;
+const ITENS_POR_PAGINA = 40;
 
 export async function carregarGuerreiros() {
   const tabelaSocios = document.getElementById("tabelaSocios");
@@ -357,8 +357,8 @@ export function renderizarTabelaSocios(
     const trMore = document.createElement("tr");
     trMore.innerHTML = `
       <td colspan="5">
-        <button class="btn-tatico btn-small btn-carregar-mais">
-          CARREGAR MAIS <i class='bx bx-chevron-down bx-fade-down'></i>
+        <button class="btn-tatico btn-small btn-carregar-mais" aria-label="Carregar mais" title="Carregar mais">
+          <i class='bx bx-chevron-down bx-fade-down'></i>
         </button>
       </td>`;
     fragment.appendChild(trMore);

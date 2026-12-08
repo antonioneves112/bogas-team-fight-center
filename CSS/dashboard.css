@@ -914,12 +914,12 @@ table tr:has(.btn-carregar-mais-mens) td::before {
   background: rgba(37, 211, 102, 0.05) !important;
   border: 1px solid var(--accent) !important;
   color: var(--accent) !important;
-  border-radius: 30px !important;
-  padding: 12px 25px !important;
-  font-family: "Orbitron", sans-serif !important;
-  font-size: 0.8rem !important;
-  letter-spacing: 1px !important;
-  text-transform: uppercase !important;
+  /* Só a seta: botão redondo com 48px (alvo de toque confortável no telemóvel). */
+  border-radius: 50% !important;
+  padding: 0 !important;
+  width: 48px !important;
+  height: 48px !important;
+  font-size: 1.8rem !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -927,8 +927,6 @@ table tr:has(.btn-carregar-mais-mens) td::before {
   white-space: nowrap !important;
   transition: all 0.3s ease !important;
   box-shadow: 0 0 15px rgba(37, 211, 102, 0.1) !important;
-  width: auto !important;
-  max-width: 90% !important;
 }
 .btn-carregar-mais:hover,
 .btn-carregar-mais-mens:hover,
