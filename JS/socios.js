@@ -108,9 +108,9 @@ export async function carregarGuerreiros() {
       )
         return false;
 
-      // Sócios PT aparecem no mês se tiveram aulas faturadas ou têm aulas em atraso.
-      if (ehSocioPT(s.modalidade))
-        return todosIdsFaturados.includes(s.id) || idsComAulaEmAtraso.has(s.id);
+      // Sócios PT ativos aparecem sempre (sem aulas no mês ficam "S/ AULAS");
+      // inativos só se tiveram aulas faturadas no mês ou têm aulas em atraso.
+      if (ehSocioPT(s.modalidade) && idsComAulaEmAtraso.has(s.id)) return true;
 
       return s.estado === "Ativo" || todosIdsFaturados.includes(s.id);
     });

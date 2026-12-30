@@ -326,7 +326,9 @@ try {
     r.ok("PT com aula JÁ DADA e por pagar aparece PENDENTE", (await linhaDe("Pt Silva")).includes("PENDENTE"), await linhaDe("Pt Silva"));
     const futuro = await linhaDe("Pt Costa");
     r.ok("PT com aula FUTURA aprovada (fatura pendente) NÃO aparece pendente, aparece EM DIA", futuro.includes("EM DIA") && !futuro.includes("PENDENTE"), futuro);
-    r.ok("PT sem aulas não aparece na lista do mês", (await linhaDe("Pt Dias")) === "");
+    const semAulas = await linhaDe("Pt Dias");
+    r.ok("PT ativo sem aulas aparece na lista de sócios como S/ AULAS", semAulas.includes("S/ AULAS") && !semAulas.includes("PENDENTE"), semAulas);
+    r.ok("Total de Sócios conta os PT ativos (2 base + 4 PT = 6)", (await p.textContent("#totalSocios")).trim() === "6", await p.textContent("#totalSocios"));
     r.ok("Modalidade escrita 'Aula Particular' também é reconhecida como PT", (await linhaDe("Pt Reis")).includes("PENDENTE"), await linhaDe("Pt Reis"));
 
     // Card: socio 2 (mensalidade pendente) + PT 11 + PT 14 = 3. PT 12 e 13 não contam.

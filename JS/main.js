@@ -532,14 +532,23 @@ export async function carregarAulasParticulares() {
     const dataInicio = `${mesReferencia}-01`;
     const dataFim = `${mesReferencia}-${ultimoDia}`;
 
-    const { data: pedidos, error } = await supabase
-      .from("aulas_particulares")
-      .select(`id, data_aula, hora_aula, socio_id, estado, valor, pago`)
-      .gte("data_aula", dataInicio)
-      .lte("data_aula", dataFim)
-      .order("data_aula", { ascending: false });
-
-    if (error) throw error;
+    const colunas = "id, data_aula, hora_aula, socio_id, estado, valor, pago";
+    // Aulas do mês escolhido + pedidos por aprovar de qualquer data: um pedido
+    // para o mês seguinte (ex.: marcado a 30/12 para 02/01) não pode ficar escondido.
+    const [doMes, porAprovar] = await Promise.all([
+      db(
+        supabase
+          .from("aulas_particulares")
+          .select(colunas)
+          .gte("data_aula", dataInicio)
+          .lte("data_aula", dataFim),
+      ),
+      db(supabase.from("aulas_particulares").select(colunas).eq("estado", "Pendente")),
+    ]);
+    const porId = new Map([...(doMes || []), ...(porAprovar || [])].map((a) => [a.id, a]));
+    const pedidos = [...porId.values()].sort((a, b) =>
+      `${b.data_aula} ${b.hora_aula}`.localeCompare(`${a.data_aula} ${a.hora_aula}`),
+    );
 
     const { data: listaSocios, error: errSocios } = await supabase
       .from("socios")
