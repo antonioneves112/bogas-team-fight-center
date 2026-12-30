@@ -115,10 +115,29 @@ export async function carregarGuerreiros() {
       return s.estado === "Ativo" || todosIdsFaturados.includes(s.id);
     });
 
+    const idsComDividaAtiva = state.faturasMesAtual
+      .filter((m) => m.estado === "Pendente")
+      .map((m) => m.socio_id);
+
+    const estaPendente = (s) => {
+      // PT não paga mensalidade: só está pendente com uma aula particular em atraso.
+      if (ehSocioPT(s.modalidade)) return idsComAulaEmAtraso.has(s.id);
+
+      const temFaturaPendente = idsComDividaAtiva.includes(s.id);
+      // Congelado no mês: não deve mensalidade (só conta uma fatura pendente lançada à mão).
+      const congelado = state.congelamentosMes.has(s.id);
+      const naoTemFatura = s.estado === "Ativo" && !congelado && !state.idsPagosGlobal.includes(s.id);
+      return temFaturaPendente || naoTemFatura;
+    };
+
+    // Ordem da lista: 0 = pendentes, 1 = PT (em dia), 2 = pagos/regularizados (e congelados).
+    const idsPendentes = new Set(socios.filter(estaPendente).map((s) => s.id));
+    const grupo = (s) => (idsPendentes.has(s.id) ? 0 : ehSocioPT(s.modalidade) ? 1 : 2);
+
     socios.sort((a, b) => {
-      const pagoA = state.idsPagosGlobal.includes(a.id);
-      const pagoB = state.idsPagosGlobal.includes(b.id);
-      if (pagoA !== pagoB) return pagoA ? 1 : -1;
+      const grupoA = grupo(a);
+      const grupoB = grupo(b);
+      if (grupoA !== grupoB) return grupoA - grupoB;
 
       const partesA = (a.nome || "").trim().toLowerCase().split(" ");
       const partesB = (b.nome || "").trim().toLowerCase().split(" ");
@@ -137,22 +156,7 @@ export async function carregarGuerreiros() {
 
     state.guerreirosAtuais = socios;
 
-    const idsComDividaAtiva = state.faturasMesAtual
-      ? state.faturasMesAtual
-          .filter((m) => m.estado === "Pendente")
-          .map((m) => m.socio_id)
-      : [];
-
-    const pendentesReais = socios.filter((s) => {
-      // PT não paga mensalidade: só está pendente com uma aula particular em atraso.
-      if (ehSocioPT(s.modalidade)) return idsComAulaEmAtraso.has(s.id);
-
-      const temFaturaPendente = idsComDividaAtiva.includes(s.id);
-      // Congelado no mês: não deve mensalidade (só conta uma fatura pendente lançada à mão).
-      const congelado = state.congelamentosMes.has(s.id);
-      const naoTemFatura = s.estado === "Ativo" && !congelado && !state.idsPagosGlobal.includes(s.id);
-      return temFaturaPendente || naoTemFatura;
-    });
+    const pendentesReais = socios.filter((s) => idsPendentes.has(s.id));
 
     state.guerreirosPendentes = pendentesReais;
 

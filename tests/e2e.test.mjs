@@ -329,6 +329,17 @@ try {
     const semAulas = await linhaDe("Pt Dias");
     r.ok("PT ativo sem aulas aparece na lista de sócios como S/ AULAS", semAulas.includes("S/ AULAS") && !semAulas.includes("PENDENTE"), semAulas);
     r.ok("Total de Sócios conta os PT ativos (2 base + 4 PT = 6)", (await p.textContent("#totalSocios")).trim() === "6", await p.textContent("#totalSocios"));
+
+    // Ordem: pendentes (Outro, Pt Silva, Pt Reis) -> PT em dia (Pt Costa, Pt Dias) -> pagos (Atleta Silva).
+    const linhas = await p.evaluate(() => [...document.querySelectorAll("#tabelaSocios tr")].map((tr) => tr.innerText.replace(/\s+/g, " ").toUpperCase()));
+    const pos = (...partes) => linhas.findIndex((l) => partes.every((x) => l.includes(x)));
+    const pendentesPos = [pos("OUTRO"), pos("PT SILVA"), pos("PT REIS")];
+    const ptPos = [pos("PT COSTA"), pos("PT DIAS")];
+    const pagoPos = pos("ATLETA", "SILVA", "PAGO");
+    r.ok("Gestão de Sócios ordena: pendentes, depois PT, depois pagos",
+      [...pendentesPos, ...ptPos, pagoPos].every((i) => i >= 0) &&
+        Math.max(...pendentesPos) < Math.min(...ptPos) && Math.max(...ptPos) < pagoPos,
+      linhas.join(" | "));
     r.ok("Modalidade escrita 'Aula Particular' também é reconhecida como PT", (await linhaDe("Pt Reis")).includes("PENDENTE"), await linhaDe("Pt Reis"));
 
     // Card: socio 2 (mensalidade pendente) + PT 11 + PT 14 = 3. PT 12 e 13 não contam.
