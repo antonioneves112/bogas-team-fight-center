@@ -429,6 +429,21 @@ r.ok("Motivo: texto com mais de 60 caracteres é recusado", motivoLongoRecusado)
 const anonMotivo = await como("anon", null, async () => { try { return await q("select motivo from mensalidades"); } catch { return []; } });
 r.ok("Motivo: sem login não se lê", anonMotivo.length === 0);
 
+// ---------------- RGPD: MOTIVOS SEM DADOS DE SAÚDE (11) ----------------
+// Antes da 11 há um congelamento 'Lesão' (sócio 2) e uma manutenção 'Lesão' (2027-02).
+await q("insert into mensalidades (socio_id, mes_ano, valor, estado, tipo, motivo) values (1, '2027-03', 15, 'Pago', 'Custos de Manutenção', 'Doença')");
+await db.exec(sqlDe("11_motivos_sem_saude.sql"));
+await db.exec(sqlDe("11_motivos_sem_saude.sql"));
+const restosSaude = (await q("select count(*)::int as n from mensalidades where motivo in ('Lesão', 'Doença')"))[0].n
+  + (await q("select count(*)::int as n from socio_congelamentos where motivo = 'Lesão'"))[0].n;
+r.ok("RGPD: migração 11 idempotente (2x) e converte Lesão/Doença em 'Pausa'", restosSaude === 0);
+let lesaoRecusada = false;
+try { await q("insert into socio_congelamentos (socio_id, mes_inicio, mes_fim, motivo) values (1, '2030-01', '2030-01', 'Lesão')"); } catch { lesaoRecusada = true; }
+r.ok("RGPD: novo congelamento com motivo 'Lesão' é recusado", lesaoRecusada);
+await q("insert into socio_congelamentos (socio_id, mes_inicio, mes_fim, motivo) values (1, '2030-01', '2030-01', 'Trabalho/Estudos')");
+await q("delete from socio_congelamentos where socio_id = 1 and mes_inicio = '2030-01'");
+r.ok("RGPD: congelamento aceita 'Trabalho/Estudos'", true);
+
 // ---------------- PUSH AUTOMÁTICO (08) ----------------
 await db.exec("do $$ begin if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin bypassrls; end if; end $$;");
 await db.exec(sqlDe("08_push_automatico.sql"));
@@ -448,6 +463,31 @@ const pushDash = await como("authenticated", TREINADOR, async () => (await q("se
 r.ok("Push: depois do servidor, o dashboard já não repete o push", pushDash === null);
 const erroIntrusoPush = await como("authenticated", INTRUSO, () => falha("select lembrete_mensalidade_push('2027-02-04')"));
 r.ok("Push: conta não-treinador continua sem acesso", erroIntrusoPush?.includes("SEM_PERMISSAO"), erroIntrusoPush);
+
+// ---------------- RGPD: FOTOS DOS SÓCIOS PRIVADAS (12) ----------------
+await q("update socios set foto_url = 'https://x.supabase.co/storage/v1/object/public/fotos_socios/123_abc.jpg' where id = 1");
+await db.exec(sqlDe("12_fotos_socios_privadas.sql"));
+await db.exec(sqlDe("12_fotos_socios_privadas.sql"));
+const fotoAna = (await q("select foto_path, foto_url from socios where id = 1"))[0];
+r.ok("Fotos: migração 12 idempotente (2x); URL público antigo passa a caminho e foto_url fica vazio", fotoAna.foto_path === "123_abc.jpg" && fotoAna.foto_url === null, JSON.stringify(fotoAna));
+const tokenFoto = (await login("ana@teste.pt", "novapass"))?.token;
+const caminhoServico = await como("service_role", null, async () => (await q("select portal_foto_path($1) as c", [tokenFoto]))[0].c);
+r.ok("Fotos: com o token do atleta, a Edge Function obtém o caminho da SUA foto", caminhoServico === "123_abc.jpg", caminhoServico);
+const erroTokenFalso = await como("service_role", null, () => falha("select portal_foto_path('token-inventado-pelo-atacante-1234567890')"));
+r.ok("Fotos: token inventado é recusado", erroTokenFalso?.includes("SESSAO_INVALIDA"), erroTokenFalso);
+const erroAnonFotoSocio = await como("anon", null, () => falha(`select portal_foto_path('${tokenFoto}')`));
+const erroTreinFotoSocio = await como("authenticated", TREINADOR, () => falha(`select portal_foto_path('${tokenFoto}')`));
+r.ok("Fotos: o browser (anon/treinador) não chama portal_foto_path diretamente", /permission denied/.test(erroAnonFotoSocio || "") && /permission denied/.test(erroTreinFotoSocio || ""), `${erroAnonFotoSocio} | ${erroTreinFotoSocio}`);
+const bucketSocios = (await q("select public from storage.buckets where id = 'fotos_socios'"))[0];
+r.ok("Fotos sócios: bucket PRIVADO", bucketSocios?.public === false, JSON.stringify(bucketSocios));
+await como("authenticated", TREINADOR, () => q("insert into storage.objects (bucket_id, name) values ('fotos_socios', 'perfil.webp')"));
+const erroAnonFotoS = await como("anon", null, () => falha("insert into storage.objects (bucket_id, name) values ('fotos_socios', 'y.webp')"));
+const erroIntrusoFotoS = await como("authenticated", INTRUSO, () => falha("insert into storage.objects (bucket_id, name) values ('fotos_socios', 'y.webp')"));
+r.ok("Fotos sócios: público e não-treinador NÃO enviam fotos", !!erroAnonFotoS && !!erroIntrusoFotoS);
+const vistasAnonS = await como("anon", null, async () => { try { return await q("select name from storage.objects where bucket_id = 'fotos_socios'"); } catch { return []; } });
+const vistasIntrusoS = await como("authenticated", INTRUSO, () => q("select name from storage.objects where bucket_id = 'fotos_socios'"));
+const vistasTreinS = await como("authenticated", TREINADOR, () => q("select name from storage.objects where bucket_id = 'fotos_socios'"));
+r.ok("Fotos sócios: público e não-treinador NÃO veem/listam fotos; treinador vê", vistasAnonS.length === 0 && vistasIntrusoS.length === 0 && vistasTreinS.length === 1);
 
 // ---------------- EMERGÊNCIA ----------------
 await db.exec(sqlDe("99_emergencia_reverter_fase2.sql"));

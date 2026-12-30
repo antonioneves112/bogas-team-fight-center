@@ -18,6 +18,7 @@ import {
   renderizarTabelaSocios,
   initSociosEvents,
   renderizarTabelaInativos,
+  apagarFotoSocio,
 } from "./socios.js";
 import {
   carregarMensalidades,
@@ -1396,6 +1397,10 @@ document
           .eq("id", socioIdParaEliminar);
 
         if (error) throw error;
+
+        // RGPD: a fotografia sai com o sócio.
+        const socioApagado = state.todosOsGuerreiros?.find((s) => s.id == socioIdParaEliminar);
+        apagarFotoSocio(socioApagado?.foto_path);
 
         mostrarAviso(
           "Nocaute Completo",

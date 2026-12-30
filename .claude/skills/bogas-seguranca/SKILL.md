@@ -142,6 +142,17 @@ Lê esta skill toda antes de alterar código. Quando perguntarem "o que fizemos?
 - BD: `_socios_mensalidade_por_pagar` aceita o tipo, por isso não recebe avisos automáticos. **Correr a 09 antes de publicar.**
 - **Motivo (2026-12-08, migração `10_motivo_manutencao.sql`):** coluna `mensalidades.motivo` (máx. 60 caracteres). No modal só aparece com o tipo manutenção (`#grupoPagamentoMotivo`: Lesão, Férias, Doença, Trabalho/Estudos, Outro); nos outros tipos grava-se `null`. Aparece na tabela de mensalidades ("Custos de Manutenção · Lesão") e no título do selo "MANUTENÇÃO" do dashboard. As leituras usam `select("*")` para não partirem sem a 10; se a 10 não correu, `gravarMensalidade` grava o pagamento sem o motivo e avisa.
 
+## 3.2.5 RGPD (2026-12-30, migrações `11_motivos_sem_saude.sql` e `12_fotos_socios_privadas.sql`)
+
+- **Sem dados de saúde:** os motivos de congelamento e de Custos de Manutenção são só `Pausa`, `Férias`, `Trabalho/Estudos`, `Outro`. "Lesão"/"Doença" são dados de saúde (art. 9.º RGPD): a 11 converte-os para "Pausa" e a BD recusa "Lesão" nos congelamentos. Não voltar a acrescentar opções de saúde.
+- **Fotos dos sócios privadas:** bucket `fotos_socios` PRIVADO (só treinadores). `socios.foto_path` guarda o caminho; `foto_url` fica a null. **Nunca uses `getPublicUrl` neste bucket.**
+  - O dashboard reduz a foto (600 px, WEBP, `comprimirFoto` de `helpers.js`) e apaga a antiga ao trocar e ao eliminar o sócio (`apagarFotoSocio`).
+  - O portal mostra a foto pela Edge Function `foto-atleta` (`supabase/functions/foto-atleta`): valida o token com `portal_foto_path` (só `service_role`) e devolve um URL assinado de 1 h.
+  - **Ordem:** correr a 12 → `supabase functions deploy foto-atleta --no-verify-jwt` → publicar o site.
+- **Mapa do Google** (`contactos.html`): só carrega quando o visitante clica em "Ver mapa" (`JS/contactos.js`).
+- **Tipos de letra** servidos pelo site (`fontes/*.woff2`, `@font-face` no `theme.css`); não voltar a usar `fonts.googleapis.com`.
+- **Por fazer (precisa do dono):** página de Privacidade + texto da ficha de inscrição (nome legal, NIF, morada, email de privacidade).
+
 ## 3.3 Imagens e cache
 
 - **Fotos da equipa:** em `img/equipa/*.webp` (900 px de largura, qualidade 0,82). Passaram de 19,4 MB para cerca de 540 KB. Para otimizar outras imagens:

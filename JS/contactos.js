@@ -19,6 +19,21 @@ document.addEventListener("DOMContentLoaded", () => {
     telContainer.appendChild(link);
   }
 
+  // 1.1 MAPA SÓ COM O CLIQUE DO VISITANTE (RGPD: o Google não recebe nada antes disso)
+  const btnMapa = document.getElementById("btnCarregarMapa");
+  const mapaFrame = document.getElementById("mapaFrame");
+  if (btnMapa && mapaFrame) {
+    btnMapa.addEventListener("click", () => {
+      const iframe = document.createElement("iframe");
+      iframe.src =
+        "https://maps.google.com/maps?q=Bogas%20Team%20Fight%20Academy,%20Queluz&t=&z=15&ie=UTF8&iwloc=&output=embed";
+      iframe.title = "Mapa: Bogas Team Fight Academy, Queluz";
+      iframe.allowFullscreen = true;
+      iframe.referrerPolicy = "no-referrer-when-downgrade";
+      mapaFrame.replaceChildren(iframe);
+    });
+  }
+
   // 2. LÓGICA DO MODAL WHATSAPP
   const openBtn = document.getElementById("openWaModal");
   const closeBtn = document.getElementById("closeWaModal");

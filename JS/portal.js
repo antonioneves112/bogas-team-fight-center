@@ -171,6 +171,27 @@ function renderizarNotificacoes() {
     : '<p class="notif-empty">Sem mensagens.</p>';
 }
 
+// Foto privada (bucket privado, migração 12): a Edge Function "foto-atleta" valida o
+// token e devolve um URL assinado (1 h). Guardado por caminho para não repetir o
+// pedido a cada atualização do portal. Se falhar, fica a imagem por defeito.
+let fotoAtletaCache = { caminho: null, url: null, ate: 0 };
+async function mostrarFotoAtleta(elFoto, caminho) {
+  if (fotoAtletaCache.caminho === caminho && Date.now() < fotoAtletaCache.ate) {
+    elFoto.src = fotoAtletaCache.url;
+    return;
+  }
+  try {
+    const { data, error } = await supabase.functions.invoke("foto-atleta", {
+      body: { token: lerToken() },
+    });
+    if (error || !data?.url) return;
+    fotoAtletaCache = { caminho, url: data.url, ate: Date.now() + 50 * 60 * 1000 };
+    elFoto.src = data.url;
+  } catch (err) {
+    console.warn("Foto do atleta:", err);
+  }
+}
+
 function renderizarPortal(resumo) {
   const socio = resumo.socio;
   atletaLogadoObj = socio;
@@ -180,7 +201,8 @@ function renderizarPortal(resumo) {
   if (elNome) elNome.innerText = socio.nome;
 
   const elFoto = document.getElementById("atletaFoto");
-  if (elFoto && socio.foto_url) elFoto.src = socio.foto_url;
+  if (elFoto && socio.foto_path) mostrarFotoAtleta(elFoto, socio.foto_path);
+  else if (elFoto && socio.foto_url) elFoto.src = socio.foto_url; // antes da migração 12
 
   const elMod = document.getElementById("atletaModalidade");
   if (elMod) elMod.innerHTML = `<i class='bx bx-medal'></i> ${escapeHTML(socio.modalidade || "---")}`;

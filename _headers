@@ -13,3 +13,7 @@
 
 /manifest.json
   Cache-Control: no-cache
+
+# Tipos de letra: nunca mudam (versão nova = nome novo).
+/fontes/*
+  Cache-Control: public, max-age=31536000, immutable

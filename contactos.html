@@ -33,11 +33,12 @@
     <div class="contactos-grid">
 
       <div class="map-card">
-        <div class="map-frame">
-          <iframe
-            src="https://maps.google.com/maps?q=Bogas%20Team%20Fight%20Academy,%20Queluz&t=&z=15&ie=UTF8&iwloc=&output=embed"
-            allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade">
-          </iframe>
+        <div class="map-frame" id="mapaFrame">
+          <button type="button" class="map-consentimento" id="btnCarregarMapa">
+            <i class='bx bx-map-alt'></i>
+            <span class="map-consentimento-titulo">Ver mapa</span>
+            <span class="map-consentimento-texto">Ao abrir o mapa, o Google Maps recebe dados de navegação (como o endereço IP) e pode usar cookies.</span>
+          </button>
         </div>
         <div class="map-actions">
           <a href="https://www.google.com/maps/dir/?api=1&destination=Bogas+Team+Fight+Academy+Queluz&destination_place_id=ChIJw_IebAjNHg0RfTVDK-bnATE"

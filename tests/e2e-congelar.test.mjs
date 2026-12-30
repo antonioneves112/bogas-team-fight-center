@@ -53,24 +53,24 @@ try {
       document.getElementById("congelarFim").dispatchEvent(new Event("input"));
     }, fim);
     r.ok("Mostra quando volta a pagar (2 meses · volta no mês seguinte)", (await p.textContent("#congelarRegresso")).includes("2 meses congelados"));
-    await p.selectOption("#congelarMotivo", "Lesão");
+    await p.selectOption("#congelarMotivo", "Férias");
 
     // Toque acidental fora da janela: não fecha nem perde o que foi preenchido
     await p.mouse.click(5, 5);
     await espera(300);
     r.ok("Clicar fora não fecha o formulário nem apaga o preenchido", await p.evaluate(() =>
       !document.getElementById("modalCongelar").classList.contains("hidden") &&
-      document.getElementById("congelarMotivo").value === "Lesão"));
+      document.getElementById("congelarMotivo").value === "Férias"));
 
     await p.evaluate(() => document.getElementById("formCongelar").requestSubmit());
     await espera(1000);
     const gravado = mock.tabelas.socio_congelamentos[0];
-    r.ok("Grava o congelamento (sócio, meses, motivo)", gravado?.socio_id === 20 && gravado?.mes_inicio === MES_ATUAL && gravado?.mes_fim === fim && gravado?.motivo === "Lesão", JSON.stringify(gravado));
+    r.ok("Grava o congelamento (sócio, meses, motivo)", gravado?.socio_id === 20 && gravado?.mes_inicio === MES_ATUAL && gravado?.mes_fim === fim && gravado?.motivo === "Férias", JSON.stringify(gravado));
 
     const textoLinha = await linha();
     r.ok("Tabela mostra só CONGELADO (sem \"até ...\") e não PENDENTE", textoLinha.includes("CONGELADO") && !textoLinha.includes("ATÉ") && !textoLinha.includes("PENDENTE"), textoLinha);
     const dica = await p.evaluate(() => document.querySelector(".badge-congelado")?.getAttribute("title") || "");
-    r.ok("O mês de regresso continua na dica da etiqueta", dica.startsWith("Congelado até") && dica.includes("Lesão"), dica);
+    r.ok("O mês de regresso continua na dica da etiqueta", dica.startsWith("Congelado até") && dica.includes("Férias"), dica);
     r.ok("Card 'Pagamentos Pendentes' desce 1", (await cartao()) === pendentesAntes - 1, `${pendentesAntes} -> ${await cartao()}`);
     r.ok("Congelado não tem botão de faturar nem de WhatsApp", await p.evaluate(() => {
       const tr = [...document.querySelectorAll("#tabelaSocios tr")].find((t) => t.innerText.toUpperCase().includes("LOPES"));
@@ -112,7 +112,7 @@ try {
   // ================= PORTAL DO ATLETA =================
   {
     const t = dados();
-    t.socio_congelamentos.push({ id: 701, socio_id: 20, mes_inicio: MES_ATUAL, mes_fim: somarMeses(MES_ATUAL, 1), motivo: "Lesão", notas: null });
+    t.socio_congelamentos.push({ id: 701, socio_id: 20, mes_inicio: MES_ATUAL, mes_fim: somarMeses(MES_ATUAL, 1), motivo: "Férias", notas: null });
     const mock = new MockSupabase({ tabelas: t, rpc: rpcSimuladas() });
     const { token } = mock.rpc.portal_login({ p_email: "lopes@teste.pt", p_password: "lopes123" }, mock);
     const { contexto, registo } = await novoContexto(browser, { mock, scriptInicial: `localStorage.setItem("bogas_portal_token", "${token}")` });
@@ -121,7 +121,7 @@ try {
     await p.waitForSelector("#portal-section:not(.hidden)", { timeout: 20000 }).catch(() => {});
     await espera(300);
     r.ok("Portal: atleta congelado vê CONGELADO em vez de N PAGA", (await p.textContent("#statusMensalidade")).trim() === "CONGELADO");
-    r.ok("Portal: diz até quando e o motivo", (await p.textContent("#mesReferencia")).includes("Congelado até") && (await p.textContent("#mesReferencia")).includes("Lesão"));
+    r.ok("Portal: diz até quando e o motivo", (await p.textContent("#mesReferencia")).includes("Congelado até") && (await p.textContent("#mesReferencia")).includes("Férias"));
     r.ok("Portal: não abre o aviso de cobrança da mensalidade", await p.evaluate(() => document.getElementById("modalCobranca")?.classList.contains("hidden") !== false));
     r.ok("Portal: sem erros de JavaScript", registo.erros.length === 0, registo.erros.join(" | "));
     await contexto.close();

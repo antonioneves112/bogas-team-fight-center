@@ -1,7 +1,7 @@
 /* JS/socios.js - GESTÃO DE SÓCIOS (Parcerias como Obrigação Mensal) */
 import { supabase } from "./supabase.js";
 import { state } from "./state.js";
-import { formatarNomeCurto, escapeHTML, MESES_PT, mesLocalISO, dataLocalISO, ehSocioPT, ehFaturaMensal, TIPO_MANUTENCAO } from "./helpers.js";
+import { formatarNomeCurto, escapeHTML, MESES_PT, mesLocalISO, dataLocalISO, ehSocioPT, ehFaturaMensal, TIPO_MANUTENCAO, comprimirFoto } from "./helpers.js";
 import { abrirModalEliminarSocio } from "./main.js";
 import { mostrarAviso } from "./toast.js";
 import { WEBHOOK_MAKE_URL, LINK_INSTALAR_APP } from "./config.js";
@@ -9,6 +9,19 @@ import { abrirModalCongelar } from "./congelamentos.js";
 
 let paginaAtualAtivos = 1;
 const ITENS_POR_PAGINA = 40;
+const BUCKET_FOTOS_SOCIOS = "fotos_socios"; // PRIVADO (migração 12)
+const LADO_MAX_FOTO_SOCIO = 600; // px: foto de perfil, fica com ~30-80 KB
+
+// Apaga a foto do bucket (foto trocada ou sócio eliminado). Se falhar, não bloqueia:
+// o registo já foi gravado e a foto fica privada na mesma.
+export function apagarFotoSocio(caminho) {
+  if (!caminho) return;
+  supabase.storage
+    .from(BUCKET_FOTOS_SOCIOS)
+    .remove([caminho])
+    .then(({ error }) => error && console.warn("Foto antiga não apagada:", error.message))
+    .catch((err) => console.warn("Foto antiga não apagada:", err));
+}
 
 export async function carregarGuerreiros() {
   const tabelaSocios = document.getElementById("tabelaSocios");
@@ -348,7 +361,7 @@ export function renderizarTabelaSocios(
         <div class="acoes-linha">
           <button class="btn-acao btn-edit" data-id="${escapeHTML(s.id)}" title="Editar"><i class='bx bx-edit'></i></button>
           <button class="btn-acao btn-delete" data-id="${escapeHTML(s.id)}" title="Eliminar"><i class='bx bx-trash'></i></button>
-          ${isInativo ? "" : `<button class="btn-acao btn-congelar" data-id="${escapeHTML(s.id)}" title="Congelar (lesão, férias, pausa)"><i class='bx bx-pause-circle'></i></button>`}
+          ${isInativo ? "" : `<button class="btn-acao btn-congelar" data-id="${escapeHTML(s.id)}" title="Congelar (férias, pausa)"><i class='bx bx-pause-circle'></i></button>`}
           ${btnFaturar}
           ${btnWhatsApp}
         </div>
@@ -449,6 +462,7 @@ export function initSociosEvents() {
     btnGuardar.innerHTML =
       "A processar... <i class='bx bx-loader-alt bx-spin'></i>";
 
+    let fotoAntigaParaApagar = null;
     try {
       const estadoAtual = document.getElementById("estadoSocio").value;
       const dataSaidaInput = document.getElementById("dataSaidaSocio")?.value;
@@ -477,28 +491,27 @@ export function initSociosEvents() {
       if (fotoInput && fotoInput.files && fotoInput.files.length > 0) {
         btnGuardar.innerHTML =
           "A enviar foto... <i class='bx bx-loader-alt bx-spin'></i>";
-        const file = fotoInput.files[0];
-        if (!file.type.startsWith("image/")) {
+        let blob;
+        try {
+          blob = await comprimirFoto(fotoInput.files[0], LADO_MAX_FOTO_SOCIO);
+        } catch {
           throw new Error("A foto tem de ser uma imagem (JPG, PNG ou WEBP).");
         }
-        if (file.size > 5 * 1024 * 1024) {
-          throw new Error("A foto é demasiado grande (máximo 5 MB).");
-        }
-        const fileExt = file.name.split(".").pop().toLowerCase();
-        const fileName = `${Date.now()}_${Math.random().toString(36).substring(2)}.${fileExt}`;
-
+        // Bucket PRIVADO (migração 12): guarda-se só o caminho, nunca um URL público.
+        // O atleta vê a foto pelo portal (Edge Function foto-atleta, URL assinado).
+        const extensao = blob.type === "image/webp" ? "webp" : "jpg";
+        const caminho = `${crypto.randomUUID()}.${extensao}`;
         const { error: uploadError } = await supabase.storage
-          .from("fotos_socios")
-          .upload(fileName, file);
+          .from(BUCKET_FOTOS_SOCIOS)
+          .upload(caminho, blob, { contentType: blob.type });
         if (uploadError)
           throw new Error(
             "Erro a carregar a foto! Verifique permissões do bucket.",
           );
-
-        const { data: urlData } = supabase.storage
-          .from("fotos_socios")
-          .getPublicUrl(fileName);
-        dados.foto_url = urlData.publicUrl;
+        dados.foto_path = caminho;
+        dados.foto_url = null;
+        const anterior = state.todosOsGuerreiros?.find((s) => s.id == state.idSocioEmEdicao);
+        if (anterior?.foto_path) fotoAntigaParaApagar = anterior.foto_path;
       }
 
       if (state.idSocioEmEdicao) {
@@ -537,6 +550,9 @@ export function initSociosEvents() {
         }
       }
 
+      // Foto trocada: a antiga deixa de servir e não deve ficar guardada (RGPD).
+      if (fotoAntigaParaApagar) apagarFotoSocio(fotoAntigaParaApagar);
+
       modalSocio.classList.add("hidden");
       await carregarGuerreiros();
       mostrarAviso(
@@ -545,7 +561,14 @@ export function initSociosEvents() {
         "sucesso",
       );
     } catch (err) {
-      mostrarAviso("Erro na Base de Dados", err.message, "erro");
+      const semMigracao12 = err?.code === "42703" || err?.code === "PGRST204";
+      mostrarAviso(
+        "Erro na Base de Dados",
+        semMigracao12
+          ? "Falta correr a migração 12 (fotos privadas) no Supabase para guardar fotos."
+          : err.message,
+        "erro",
+      );
     } finally {
       btnGuardar.disabled = false;
       btnGuardar.innerHTML = textoOriginal;

@@ -11,9 +11,6 @@
     <link rel="manifest" href="./manifest.json">
 
     <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" />
-    <link
-        href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&family=Orbitron:wght@400;500;700;900&display=swap"
-        rel="stylesheet">
 
     <link rel="stylesheet" href="./CSS/theme.css" />
     <link rel="stylesheet" href="./CSS/dashboard.css" />
@@ -620,9 +617,8 @@
                 <div class="form-group hidden" id="grupoPagamentoMotivo">
                     <label for="pagamentoMotivo">Motivo (não treina este mês)</label>
                     <select id="pagamentoMotivo">
-                        <option value="Lesão">Lesão</option>
+                        <option value="Pausa">Pausa nos treinos</option>
                         <option value="Férias">Férias</option>
-                        <option value="Doença">Doença</option>
                         <option value="Trabalho/Estudos">Trabalho/Estudos</option>
                         <option value="Outro">Outro</option>
                     </select>
@@ -1085,15 +1081,15 @@
                 <div class="form-group">
                     <label for="congelarMotivo">Motivo</label>
                     <select id="congelarMotivo" required>
-                        <option value="Lesão">Lesão</option>
-                        <option value="Férias">Férias</option>
                         <option value="Pausa">Pausa nos treinos</option>
+                        <option value="Férias">Férias</option>
+                        <option value="Trabalho/Estudos">Trabalho/Estudos</option>
                         <option value="Outro">Outro</option>
                     </select>
                 </div>
                 <div class="form-group">
                     <label for="congelarNotas">Notas <span class="rotulo-opcional">(Opcional)</span></label>
-                    <input type="text" id="congelarNotas" maxlength="200" placeholder="Ex: rotura de ligamentos, regressa após fisioterapia">
+                    <input type="text" id="congelarNotas" maxlength="200" placeholder="Ex: viagem, regressa em março (sem dados de saúde)">
                 </div>
                 <button type="submit" id="btnGuardarCongelar" class="btn-tatico btn-full-width">
                     Congelar <i class='bx bx-pause-circle'></i>

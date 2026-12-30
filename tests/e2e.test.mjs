@@ -354,6 +354,67 @@ try {
     await contexto.close();
   }
 
+  // ---- RGPD: fotos dos sócios num bucket PRIVADO (migração 12) ----
+  {
+    const t = tabelasBase();
+    t.socios[1] = { ...t.socios[1], foto_path: "antiga.webp" };
+    const mock = new MockSupabase({ tabelas: t, rpc: rpcSimuladas() });
+    mock.ficheiros = new Map([["fotos_socios/antiga.webp", { dados: Buffer.from("x"), tipo: "image/webp" }]]);
+    const { contexto, registo, p } = await abrirDashboard(mock);
+    const pngBase64 = await p.evaluate(() => {
+      const c = document.createElement("canvas");
+      c.width = 1600;
+      c.height = 1200;
+      c.getContext("2d").fillRect(0, 0, 1600, 1200);
+      return c.toDataURL("image/png").split(",")[1];
+    });
+
+    // Editar o sócio 2 e trocar a foto.
+    await p.evaluate(() => document.querySelector('#tabelaSocios .btn-edit[data-id="2"]')?.click());
+    await espera(500);
+    await p.setInputFiles("#fotoSocio", { name: "perfil.png", mimeType: "image/png", buffer: Buffer.from(pngBase64, "base64") });
+    await p.evaluate(() => {
+      // Campos obrigatórios com um valor válido (o mock não tem todos os dados do sócio).
+      document.querySelectorAll("#formNovoSocio select[required]").forEach((s) => {
+        if (!s.value) s.value = [...s.options].find((o) => o.value)?.value || "";
+      });
+      if (!document.getElementById("dataInscricao").value) document.getElementById("dataInscricao").value = "2026-01-01";
+    });
+    await submeter(p, "formNovoSocio");
+    await espera(1500);
+    const upload = mock.pedidos.find((x) => x.tipo === "storage" && x.nome === "upload");
+    const gravado = mock.pedidos.find((x) => x.tipo === "rest" && x.nome === "socios" && x.metodo === "PATCH")?.corpo;
+    r.ok("RGPD: foto do sócio vai para o bucket fotos_socios, reduzida (WEBP)", upload?.caminho?.startsWith("fotos_socios/") && upload?.conteudo === "image/webp" && upload.bytes < 200000, JSON.stringify(upload));
+    r.ok("RGPD: grava só o caminho (foto_path) e nenhum URL público", gravado?.foto_path && upload?.caminho === `fotos_socios/${gravado.foto_path}` && gravado.foto_url === null, JSON.stringify(gravado));
+    r.ok("RGPD: nunca pede um URL público da foto", !mock.pedidos.some((x) => x.tipo === "storage" && x.nome === "publico"));
+    const removido = mock.pedidos.find((x) => x.tipo === "storage" && x.nome === "remove");
+    r.ok("RGPD: foto antiga é apagada ao trocar", removido?.caminhos?.includes("fotos_socios/antiga.webp"), JSON.stringify(removido));
+    r.ok("Fotos privadas (dashboard): sem erros de JavaScript", registo.erros.length === 0, registo.erros.join(" | "));
+    await contexto.close();
+  }
+  {
+    const t = tabelasBase();
+    t.socios[0] = { ...t.socios[0], foto_path: "perfil-atleta.webp", foto_url: null };
+    const mock = new MockSupabase({ tabelas: t, rpc: rpcSimuladas() });
+    const URL_ASSINADO = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
+    mock.respostasFuncoes = { "foto-atleta": { url: URL_ASSINADO } };
+    const { contexto, registo } = await novoContexto(browser, { dispositivo: TELEMOVEL, mock });
+    const p = await contexto.newPage();
+    await p.goto(`${servidor.url}/portal.html`, { waitUntil: "load" });
+    await espera(600);
+    await definir(p, "emailAtletaLogin", SOCIO_TESTE.email);
+    await definir(p, "passAtletaLogin", SOCIO_TESTE.password);
+    await submeter(p, "formLoginAtleta");
+    await p.waitForSelector("#portal-section:not(.hidden)", { timeout: 5000 }).catch(() => {});
+    await espera(600);
+    const pedidoFoto = mock.pedidosA("function", "foto-atleta")[0];
+    const token = await p.evaluate(() => localStorage.getItem("bogas_portal_token"));
+    r.ok("RGPD: portal pede a foto à função segura com o token da sessão", !!token && pedidoFoto?.corpo?.token === token, JSON.stringify(pedidoFoto?.corpo));
+    r.ok("RGPD: portal mostra a foto pelo URL assinado", (await p.getAttribute("#atletaFoto", "src")) === URL_ASSINADO);
+    r.ok("Fotos privadas (portal): sem erros de JavaScript", registo.erros.length === 0, registo.erros.join(" | "));
+    await contexto.close();
+  }
+
   // ---- Erros da BD já não aparecem como "Sucesso" ----
   {
     const mock = novoMock();

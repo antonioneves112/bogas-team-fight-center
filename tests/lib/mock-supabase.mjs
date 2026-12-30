@@ -145,6 +145,9 @@ export class MockSupabase {
     if (caminho.startsWith("/functions/v1/")) {
       const nome = caminho.replace("/functions/v1/", "");
       this.pedidos.push({ tipo: "function", nome, corpo });
+      // Respostas próprias por função (ex.: foto-atleta devolve { url }).
+      const propria = this.respostasFuncoes?.[nome];
+      if (propria) return this.responder(route, 200, typeof propria === "function" ? propria(corpo) : propria);
       return this.responder(route, 200, { mensagem: "ok" });
     }
 

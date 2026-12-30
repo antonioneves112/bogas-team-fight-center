@@ -135,3 +135,27 @@ export const VALOR_MANUTENCAO = 15;
 export function ehFaturaMensal(tipo) {
   return !tipo || tipo === "Mensalidade" || tipo === "Rendimento" || tipo === TIPO_MANUTENCAO;
 }
+
+// Reduz a foto no próprio telemóvel antes de enviar (fotos de 5-10 MB passam
+// a ~50-200 KB). Devolve um Blob WEBP (ou JPEG no Safari antigo). Usado nas fotos dos produtos e dos sócios.
+export async function comprimirFoto(ficheiro, ladoMax) {
+  if (!ficheiro.type.startsWith("image/")) throw new Error("FOTO_INVALIDA");
+  let imagem;
+  try {
+    imagem = await createImageBitmap(ficheiro);
+  } catch {
+    throw new Error("FOTO_INVALIDA");
+  }
+  const escala = Math.min(1, ladoMax / Math.max(imagem.width, imagem.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(imagem.width * escala);
+  canvas.height = Math.round(imagem.height * escala);
+  canvas.getContext("2d").drawImage(imagem, 0, 0, canvas.width, canvas.height);
+  imagem.close?.();
+  const gerar = (tipo, qualidade) => new Promise((ok) => canvas.toBlob(ok, tipo, qualidade));
+  const webp = await gerar("image/webp", 0.82);
+  // Safari antigo não gera WEBP (devolve PNG): usa JPEG.
+  const blob = webp?.type === "image/webp" ? webp : await gerar("image/jpeg", 0.85);
+  if (!blob) throw new Error("FOTO_INVALIDA");
+  return blob;
+}

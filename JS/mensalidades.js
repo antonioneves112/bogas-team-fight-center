@@ -265,7 +265,10 @@ export function initMensalidadesEvents() {
           document.getElementById("pagamentoEstado").value = m.estado;
           document.getElementById("pagamentoTipo").value =
             m.tipo || "Mensalidade";
-          document.getElementById("pagamentoMotivo").value = m.motivo || "Lesão";
+          // Motivos antigos que já não existem na lista (ex.: dados de saúde) passam a "Pausa".
+          const selMotivo = document.getElementById("pagamentoMotivo");
+          selMotivo.value = m.motivo || "Pausa";
+          if (!selMotivo.value) selMotivo.value = "Pausa";
           atualizarCampoMotivo();
           tituloModalPagamento.innerHTML =
             "<i class='bx bx-edit'></i> Editar Pagamento";

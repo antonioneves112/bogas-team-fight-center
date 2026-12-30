@@ -7,7 +7,7 @@
  */
 import { supabase, db } from "./supabase.js";
 import { state } from "./state.js";
-import { escapeHTML, MESES_PT, dataLocalISO, mesLocalISO, debounce, mostrar } from "./helpers.js";
+import { escapeHTML, MESES_PT, dataLocalISO, mesLocalISO, debounce, mostrar, comprimirFoto } from "./helpers.js";
 import { mostrarAviso } from "./toast.js";
 
 const e = escapeHTML;
@@ -616,30 +616,6 @@ function atualizarPreviewFoto(url) {
   $("produtoFotoTexto").textContent = url ? "Trocar foto" : "Escolher foto";
 }
 
-// Reduz a foto no próprio telemóvel antes de enviar (fotos de 5-10 MB passam
-// a ~150 KB): o envio é rápido e o bucket aceita no máximo 2 MB.
-async function comprimirFoto(ficheiro) {
-  if (!ficheiro.type.startsWith("image/")) throw new Error("FOTO_INVALIDA");
-  let imagem;
-  try {
-    imagem = await createImageBitmap(ficheiro);
-  } catch {
-    throw new Error("FOTO_INVALIDA");
-  }
-  const escala = Math.min(1, LADO_MAX_FOTO / Math.max(imagem.width, imagem.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(imagem.width * escala);
-  canvas.height = Math.round(imagem.height * escala);
-  canvas.getContext("2d").drawImage(imagem, 0, 0, canvas.width, canvas.height);
-  imagem.close?.();
-  const gerar = (tipo, qualidade) => new Promise((ok) => canvas.toBlob(ok, tipo, qualidade));
-  const webp = await gerar("image/webp", 0.82);
-  // Safari antigo não gera WEBP (devolve PNG): usa JPEG.
-  const blob = webp?.type === "image/webp" ? webp : await gerar("image/jpeg", 0.85);
-  if (!blob) throw new Error("FOTO_INVALIDA");
-  return blob;
-}
-
 async function escolherFotoProduto() {
   const input = $("produtoFoto");
   const ficheiro = input.files?.[0];
@@ -647,7 +623,7 @@ async function escolherFotoProduto() {
   const btn = $("btnGuardarProduto");
   btn.disabled = true; // não grava a meio da compressão
   try {
-    const blob = await comprimirFoto(ficheiro);
+    const blob = await comprimirFoto(ficheiro, LADO_MAX_FOTO);
     fotoProduto = { nova: blob, remover: false };
     libertarPreviewLocal();
     urlPreviewLocal = URL.createObjectURL(blob);
